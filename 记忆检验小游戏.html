@@ -790,19 +790,38 @@ function refreshAfterSync(){
   try{const can=hasSave&&S.savedQueue&&S.queue.length>0&&S.cursor<S.queue.length;$("btnContinue").classList.toggle("hide",!can);}catch(e){}
 }
 
-function applyCloud(d,force){
-  // 云端是「学习进度」的唯一权威；但 topic/题量/发音等是每台设备的本地偏好，保留不动
-  hydrateState(d,{keepLocal:true});
+/* 关键修复 2026-12-20：Cloudflare KV 是最终一致存储，push 后立刻 GET 可能读到旧快照。
+   若用云端整体替换本机，刚做的操作会被旧值冲掉（用户「操作到160，点同步变回153」）。
+   改为按时间戳合并：双方独有 key 都保留，冲突 key 谁新听谁（与服务端 mergeStates 同规则）。 */
+function mergeCloudApply(cloud){
+  const localTs=__updatedAt||0;
+  const cloudTs=(cloud&&cloud.updatedAt)||0;
+  const localWins=localTs>=cloudTs;
+  const pick=(k)=>localWins
+    ? Object.assign({},(cloud&&cloud[k])||{},(S[k])||{})
+    : Object.assign({},(S[k])||{},(cloud&&cloud[k])||{});
+  return {
+    status:pick("status"),
+    streak:pick("streak"),
+    edits:pick("edits"),
+    updatedAt:Math.max(localTs,cloudTs)
+  };
+}
+function applyCloud(d,force,merge){
+  // merge=true（普通同步/自动拉取）：合并进本机，绝不整体替换，防止刚做的操作被旧快照冲掉。
+  // merge=false（Shift+强制覆盖）：纯云端覆盖本机，保留手动兜底能力。
+  const payload = merge ? mergeCloudApply(d) : d;
+  hydrateState(payload,{keepLocal:true});
   try{localStorage.setItem(STORE_KEY,statePayload());}catch(e){}
   hasSave=true;
-  __lastPulledAt=d.updatedAt||0;
+  __lastPulledAt=payload.updatedAt||0;
   __dirty=false;
   try{__lastSynced=cloudPayload();}catch(e){}
   refreshAfterSync();
   if(force){
     try{Speech.stop();}catch(e){}
     view("viewStart");
-    toast("已从云端恢复最新进度","ok");
+    toast(merge?"已同步：刚做的操作已保留，并与云端合并":"已从云端恢复最新进度","ok");
   }
 }
 async function pullServer(opts){
@@ -831,13 +850,14 @@ async function pullServer(opts){
       await pushState();
       const r2=await fetch(apiURL(),{cache:"no-store",headers:apiHeaders()});
       const d2=await r2.json();
-      if(d2&&d2.status){applyCloud(d2,false);return;}
+      if(d2&&d2.status){applyCloud(d2,false,true);return;}
     }
     // 与上次拉取完全相同，且本机无改动：无需刷新界面
     if(!opts.force && (d.updatedAt||0)===__lastPulledAt && !__dirty)return;
     // 答题中不打断（自动拉取时）；手动「同步」允许覆盖
     if(S.active && !opts.force)return;
-    applyCloud(d,opts.force);
+    // 普通同步/自动拉取：merge=true（合并保底）；Shift 强制覆盖：merge=false
+    applyCloud(d,opts.force,!opts.discardLocal);
     if(opts.force && !opts.discardLocal)toast("已同步：本机进度已上传，云端最新进度已拉取","ok");
   }catch(e){
     __serverUp=false;
