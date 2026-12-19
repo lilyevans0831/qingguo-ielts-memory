@@ -1,0 +1,57 @@
+青果雅思 · 进度云同步部署说明（Cloudflare 免费 KV）
+
+========================================================
+目标：桌面 + 手机打开同一个网址，进度自动云同步
+原理：前端会把进度存到本地 localStorage，同时通过 /api/state
+      上传到一个云 Worker；云 Worker 用 KV 存一份，各设备拉取合并。
+      Worker 代码里已内置当前 141 条进度作为初始数据。
+========================================================
+
+【第 1 步】创建 KV（存进度的地方）
+  1. 登录 https://dash.cloudflare.com
+  2. 左侧菜单：Workers 和 Pages → KV
+  3. 点「创建命名空间 / Create namespace」
+  4. 名称填：qingguo-state
+  5. 创建后会出现一个 ID（一串十六进制字符），复制备用
+
+【第 2 步】创建 Worker（存接口的地方）
+  1. Workers 和 Pages → 创建 / Create → Worker → 从头开始
+  2. 名称填：qingguo-sync   （这个名字很关键，必须完全一致）
+  3. 点「部署 / Deploy」（先部署一个空 Worker）
+  4. 部署后进入这个 Worker → 点「编辑代码 / Edit code」
+  5. 把 worker-api.js 文件的全部内容复制进去，覆盖原内容
+  6. 点「部署 / Deploy」
+
+【第 3 步】把 KV 绑定到 Worker
+  1. 在这个 Worker 页面 → 设置 / Settings → 绑定 / Bindings
+  2. 点「添加 / Add」→ KV namespace
+  3. 变量名称（Variable name）填：STATE   （必须完全一致，大写）
+  4. KV namespace 选第 1 步创建的 qingguo-state
+  5. 保存后，重新部署一次 Worker（Edit code 里再 Deploy 一次）
+
+【第 4 步】验证
+  浏览器打开（把 lilyevans020831 换成你自己的 workers.dev 子域名）：
+    https://qingguo-sync.lilyevans020831.workers.dev/api/state?token=qingguo-ielts-state-v1
+  应该看到一大段 JSON，里面有 "status" 和 141 条记录。
+  看到就说明云端已就绪。
+
+【第 5 步】完成
+  现在打开游戏网址：
+    https://qingguo-ielts-memory.lilyevans020831.workers.dev/
+  游戏会自动连接云 Worker。桌面答几题，手机打开同一网址，
+  进度会自动同步（首次打开会拉取云端数据）。
+
+========================================================
+免费额度（个人用完全够）：
+  KV：每天 10 万次读、1000 次写，1GB 存储
+  Worker：每天 10 万次请求
+  这个游戏一天用不到 100 次写，离上限很远。
+
+安全说明：
+  Worker 里有一个轻量口令 qingguo-ielts-state-v1，防止路人乱写。
+  这不是强安全，但 workers.dev 网址本身不公开，够用。
+
+如果以后要改口令：
+  Worker 代码里的 TOKEN 和前端 memory_game.template.html 里的
+  SYNC_TOKEN 要改成一样的，然后重新生成 HTML 并推送。
+========================================================

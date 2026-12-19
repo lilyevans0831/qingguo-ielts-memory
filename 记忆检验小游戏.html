@@ -687,6 +687,12 @@ const S = {
 let navSeq=0;   // 导航序号：撤销时作废尚未执行的「自动跳下一张」
 let __updatedAt=0;
 const CAN_SYNC=(function(){try{return /^https?:$/.test(location.protocol);}catch(e){return false;}})(); // file:// 离线打开时不做服务端同步
+/* 云同步：本地 127.0.0.1 用同源后端；线上 workers.dev 指向独立的云同步 Worker */
+const SYNC_WORKER="https://qingguo-sync.lilyevans020831.workers.dev";
+const SYNC_TOKEN="qingguo-ielts-state-v1";
+const IS_LOCAL=(function(){try{return /^(127\.0\.0\.1|localhost)$/.test(location.hostname);}catch(e){return true;}})();
+function apiURL(){return IS_LOCAL?"/api/state":SYNC_WORKER+"/api/state";}
+function apiHeaders(extra){const h=Object.assign({},extra||{});if(!IS_LOCAL)h["X-State-Token"]=SYNC_TOKEN;return h;}
 function statePayload(){
   return JSON.stringify({
     status:S.status,streak:S.streak,settings:S.settings,queue:S.queue,cursor:S.cursor,session:S.session,active:S.active,
@@ -739,7 +745,7 @@ function pushState(){
   let body="";try{body=statePayload();}catch(e){return;}
   if(body===__lastSynced)return;
   __lastSynced=body;
-  try{fetch("/api/state",{method:"POST",headers:{"Content-Type":"application/json"},body:body,keepalive:true}).catch(()=>{});}catch(e){}
+  try{fetch(apiURL(),{method:"POST",headers:apiHeaders({"Content-Type":"application/json"}),body:body,keepalive:true}).catch(()=>{});}catch(e){}
 }
 function schedulePush(){if(!CAN_SYNC)return;clearTimeout(__pushTimer);__pushTimer=setTimeout(pushState,350);}
 function refreshAfterSync(){
@@ -754,7 +760,7 @@ function refreshAfterSync(){
 async function pullServer(){
   if(!CAN_SYNC)return;
   try{
-    const r=await fetch("/api/state",{cache:"no-store"});
+    const r=await fetch(apiURL(),{cache:"no-store",headers:apiHeaders()});
     if(r.ok){
       const d=await r.json();
       if(d&&d.status&&Object.keys(d.status).length>0){
@@ -1801,7 +1807,7 @@ document.addEventListener("visibilitychange",function(){try{
   if(document.visibilityState==="hidden"){
     if(!CAN_SYNC)return;
     var b=statePayload();
-    if(navigator.sendBeacon){navigator.sendBeacon("/api/state",new Blob([b],{type:"application/json"}));}
+    if(navigator.sendBeacon){navigator.sendBeacon(apiURL()+(IS_LOCAL?"":"?token="+encodeURIComponent(SYNC_TOKEN)),new Blob([b],{type:"application/json"}));}
     else{pushState();}
   }else{softPull();}
 }catch(e){}});
