@@ -704,27 +704,36 @@ function statePayload(){
     retryMode:S.retryMode,undo:S.undo,edits:S.edits,updatedAt:__updatedAt
   });
 }
+/* 云端只同步学习进度。topic/题量/发音/音效/顺序等是每台设备的本地偏好，
+   绝不能跨设备覆盖，否则一台设备改了 topic 会把另一台拉回同一个值。 */
+function cloudPayload(){
+  return JSON.stringify({
+    status:S.status,streak:S.streak,edits:S.edits,updatedAt:__updatedAt
+  });
+}
 function save(){
   try{__updatedAt=Date.now();localStorage.setItem(STORE_KEY,statePayload());}catch(e){}
   try{__dirty=true;}catch(e){}
   try{schedulePush();}catch(e){}
 }
-function hydrateState(d){
+function hydrateState(d,opts){
   if(!d||typeof d!=="object")return false;
+  opts=opts||{};
   if(d.status)S.status=d.status;
   if(d.streak&&typeof d.streak==="object")S.streak=d.streak;
-  if(d.settings){
+  // opts.keepLocal=true 时（云端覆盖场景）只取进度，本地偏好/瞬时状态一律保留
+  if(!opts.keepLocal&&d.settings){
     Object.assign(S.settings,d.settings);
     if(d.settings.reviewAgain===undefined&&typeof d.settings.skip==="boolean")S.settings.reviewAgain=d.settings.skip;
   }
-  if(Array.isArray(d.queue)&&d.queue.length){S.queue=d.queue;S.cursor=Math.min(d.cursor||0,d.queue.length);S.savedQueue=true;}
-  if(d.session)S.session=Object.assign({ok:0,no:0,fam:0},d.session);
-  if(typeof d.retryMode==="boolean")S.retryMode=d.retryMode;
-  if(Array.isArray(d.undo))S.undo=d.undo;
+  if(!opts.keepLocal&&Array.isArray(d.queue)&&d.queue.length){S.queue=d.queue;S.cursor=Math.min(d.cursor||0,d.queue.length);S.savedQueue=true;}
+  if(!opts.keepLocal&&d.session)S.session=Object.assign({ok:0,no:0,fam:0},d.session);
+  if(!opts.keepLocal&&typeof d.retryMode==="boolean")S.retryMode=d.retryMode;
+  if(!opts.keepLocal&&Array.isArray(d.undo))S.undo=d.undo;
   if(d.edits&&typeof d.edits==="object")S.edits=d.edits;
   if(typeof d.updatedAt==="number")__updatedAt=d.updatedAt;
   try{migrateState();}catch(e){}
-  S.active=false; // 回到首页，需点「继续上次」才进入游戏
+  if(!opts.keepLocal)S.active=false; // 本地载入才回首页；云端覆盖不打断当前操作
   return true;
 }
 function load(){
@@ -761,7 +770,7 @@ function mergeStates(primary,secondary){
 
 async function pushState(){
   if(!CAN_SYNC)return;
-  let body="";try{body=statePayload();}catch(e){return;}
+  let body="";try{body=cloudPayload();}catch(e){return;}
   if(body===__lastSynced)return;
   __lastSynced=body;
   try{
@@ -782,13 +791,13 @@ function refreshAfterSync(){
 }
 
 function applyCloud(d,force){
-  // 云端为唯一权威：整体覆盖本机，不再用本机时间戳去争
-  hydrateState(d);
+  // 云端是「学习进度」的唯一权威；但 topic/题量/发音等是每台设备的本地偏好，保留不动
+  hydrateState(d,{keepLocal:true});
   try{localStorage.setItem(STORE_KEY,statePayload());}catch(e){}
   hasSave=true;
   __lastPulledAt=d.updatedAt||0;
   __dirty=false;
-  __lastSynced=statePayload();
+  try{__lastSynced=cloudPayload();}catch(e){}
   refreshAfterSync();
   if(force){
     try{Speech.stop();}catch(e){}
@@ -1856,7 +1865,7 @@ function softPull(){try{if(!S.active&&document.visibilityState==="visible")pullS
 document.addEventListener("visibilitychange",function(){try{
   if(document.visibilityState==="hidden"){
     if(!CAN_SYNC)return;
-    var b=statePayload();
+    var b=cloudPayload();
     if(navigator.sendBeacon){navigator.sendBeacon(apiURL()+(IS_LOCAL?"":"?token="+encodeURIComponent(SYNC_TOKEN)),new Blob([b],{type:"application/json"}));}
     else{pushState();}
   }else{softPull();}

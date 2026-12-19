@@ -45,6 +45,10 @@ button{cursor:pointer;border:none;background:none;color:inherit}
 .tbtn:hover{border-color:var(--blue);color:var(--blue);transform:translateY(-1px)}
 .tbtn.on{background:var(--blue-soft);border-color:#c6d9f5;color:var(--blue)}
 .tbtn.sounding{background:var(--blue);border-color:var(--blue);color:#fff;transform:scale(1.06)}
+.tbtn.syncbadge{white-space:nowrap}
+.tbtn.syncbadge.ok{background:#eaf6e8;border-color:#b6d8ae;color:var(--green)}
+.tbtn.syncbadge.off{background:#fdeeee;border-color:#eab9b9;color:var(--red)}
+.tbtn.syncbadge.syncing{background:#f5f7fc;border-color:#c6d9f5;color:var(--blue)}
 
 /* ---------- 布局 ---------- */
 .app{max-width:1480px;margin:0 auto;padding:20px;display:grid;grid-template-columns:minmax(0,1fr) 430px;gap:20px;align-items:start}
@@ -335,6 +339,7 @@ body.show-removed .doc-item.is-familiar{display:block;background:#fffdf4}
   <button class="tbtn" id="btnTestSound" title="依次试听：记得 / 不记得 / 揭晓 三种音效，并检查浏览器音频状态">🔈 试听</button>
   <button class="tbtn on" id="voiceBtn" title="单词美式女声发音开关">🔤 发音</button>
   <button class="tbtn docgrab" id="docToggle">📄 原文</button>
+  <button class="tbtn" id="syncBtn" title="云同步状态 · 点击「强制从云端恢复」会用手机上的最新进度覆盖本机">☁ 同步</button>
   <button class="tbtn" id="homeBtn">🏠 首页</button>
 </header>
 
@@ -699,26 +704,36 @@ function statePayload(){
     retryMode:S.retryMode,undo:S.undo,edits:S.edits,updatedAt:__updatedAt
   });
 }
+/* 云端只同步学习进度。topic/题量/发音/音效/顺序等是每台设备的本地偏好，
+   绝不能跨设备覆盖，否则一台设备改了 topic 会把另一台拉回同一个值。 */
+function cloudPayload(){
+  return JSON.stringify({
+    status:S.status,streak:S.streak,edits:S.edits,updatedAt:__updatedAt
+  });
+}
 function save(){
   try{__updatedAt=Date.now();localStorage.setItem(STORE_KEY,statePayload());}catch(e){}
+  try{__dirty=true;}catch(e){}
   try{schedulePush();}catch(e){}
 }
-function hydrateState(d){
+function hydrateState(d,opts){
   if(!d||typeof d!=="object")return false;
+  opts=opts||{};
   if(d.status)S.status=d.status;
   if(d.streak&&typeof d.streak==="object")S.streak=d.streak;
-  if(d.settings){
+  // opts.keepLocal=true 时（云端覆盖场景）只取进度，本地偏好/瞬时状态一律保留
+  if(!opts.keepLocal&&d.settings){
     Object.assign(S.settings,d.settings);
     if(d.settings.reviewAgain===undefined&&typeof d.settings.skip==="boolean")S.settings.reviewAgain=d.settings.skip;
   }
-  if(Array.isArray(d.queue)&&d.queue.length){S.queue=d.queue;S.cursor=Math.min(d.cursor||0,d.queue.length);S.savedQueue=true;}
-  if(d.session)S.session=Object.assign({ok:0,no:0,fam:0},d.session);
-  if(typeof d.retryMode==="boolean")S.retryMode=d.retryMode;
-  if(Array.isArray(d.undo))S.undo=d.undo;
+  if(!opts.keepLocal&&Array.isArray(d.queue)&&d.queue.length){S.queue=d.queue;S.cursor=Math.min(d.cursor||0,d.queue.length);S.savedQueue=true;}
+  if(!opts.keepLocal&&d.session)S.session=Object.assign({ok:0,no:0,fam:0},d.session);
+  if(!opts.keepLocal&&typeof d.retryMode==="boolean")S.retryMode=d.retryMode;
+  if(!opts.keepLocal&&Array.isArray(d.undo))S.undo=d.undo;
   if(d.edits&&typeof d.edits==="object")S.edits=d.edits;
   if(typeof d.updatedAt==="number")__updatedAt=d.updatedAt;
   try{migrateState();}catch(e){}
-  S.active=false; // 回到首页，需点「继续上次」才进入游戏
+  if(!opts.keepLocal)S.active=false; // 本地载入才回首页；云端覆盖不打断当前操作
   return true;
 }
 function load(){
@@ -728,10 +743,22 @@ function load(){
 }
 let hasSave=load();
 
-/* ---------- 本地后端同步：所有浏览器 / 账号共用 data/state.json ---------- */
+/* ---------- 云同步：云端是唯一权威，本地 localStorage 只是缓存 ---------- */
 let __serverUp=false, __lastSynced=null, __pushTimer=null;
+let __dirty=false, __pulling=false, __lastPulledAt=0;   // __dirty：本机有尚未上传的改动
+
+function setSyncUI(mode,title){
+  const el=document.getElementById("syncBtn");
+  if(!el)return;
+  el.className="tbtn syncbadge "+(mode||"");
+  el.textContent = mode==="ok"?"☁ 已同步" : mode==="off"?"☁ 离线" : mode==="syncing"?"☁ 同步中" : "☁ 云同步";
+  el.title = title || (mode==="ok"?"进度已与云端一致 · 点击「强制从云端恢复」"
+    : mode==="off"?"云端连接失败，当前使用本机进度 · 点击重试"
+    : "点击强制从云端恢复最新进度");
+}
+
 function mergeStates(primary,secondary){
-  // primary 的值优先；secondary 只补充 primary 缺失的项，避免任何一方被覆盖丢失
+  // 兜底合并：primary 的值优先；secondary 只补充缺失项
   const out=Object.assign({},primary);
   ["status","edits","streak"].forEach(k=>{
     const a=(primary&&primary[k])||{}, b=(secondary&&secondary[k])||{};
@@ -740,12 +767,17 @@ function mergeStates(primary,secondary){
   out.updatedAt=Math.max((primary&&primary.updatedAt)||0,(secondary&&secondary.updatedAt)||0);
   return out;
 }
-function pushState(){
-  if(!CAN_SYNC||!__serverUp)return;
-  let body="";try{body=statePayload();}catch(e){return;}
+
+async function pushState(){
+  if(!CAN_SYNC)return;
+  let body="";try{body=cloudPayload();}catch(e){return;}
   if(body===__lastSynced)return;
   __lastSynced=body;
-  try{fetch(apiURL(),{method:"POST",headers:apiHeaders({"Content-Type":"application/json"}),body:body,keepalive:true}).catch(()=>{});}catch(e){}
+  try{
+    const r=await fetch(apiURL(),{method:"POST",headers:apiHeaders({"Content-Type":"application/json"}),body:body,keepalive:true});
+    if(r.ok){__dirty=false;setSyncUI("ok");}
+    else{__lastSynced=null;}
+  }catch(e){__lastSynced=null;}
 }
 function schedulePush(){if(!CAN_SYNC)return;clearTimeout(__pushTimer);__pushTimer=setTimeout(pushState,350);}
 function refreshAfterSync(){
@@ -757,32 +789,54 @@ function refreshAfterSync(){
   try{syncUndoUI();}catch(e){}
   try{const can=hasSave&&S.savedQueue&&S.queue.length>0&&S.cursor<S.queue.length;$("btnContinue").classList.toggle("hide",!can);}catch(e){}
 }
-async function pullServer(){
+
+function applyCloud(d,force){
+  // 云端是「学习进度」的唯一权威；但 topic/题量/发音等是每台设备的本地偏好，保留不动
+  hydrateState(d,{keepLocal:true});
+  try{localStorage.setItem(STORE_KEY,statePayload());}catch(e){}
+  hasSave=true;
+  __lastPulledAt=d.updatedAt||0;
+  __dirty=false;
+  try{__lastSynced=cloudPayload();}catch(e){}
+  refreshAfterSync();
+  if(force){
+    try{Speech.stop();}catch(e){}
+    view("viewStart");
+    toast("已从云端恢复最新进度","ok");
+  }
+}
+
+async function pullServer(opts){
   if(!CAN_SYNC)return;
+  opts=opts||{};
+  if(__pulling && !opts.force)return;
+  __pulling=true;
+  setSyncUI("syncing");
   try{
     const r=await fetch(apiURL(),{cache:"no-store",headers:apiHeaders()});
-    if(r.ok){
-      const d=await r.json();
-      if(d&&d.status&&Object.keys(d.status).length>0){
-        __serverUp=true;
-        if(__updatedAt&&d.updatedAt&&d.updatedAt===__updatedAt){return;}
-        if(!S.active){
-          let local=null;
-          try{const raw=localStorage.getItem(STORE_KEY);if(raw)local=JSON.parse(raw);}catch(e){}
-          const localNewer=!!(local&&local.status&&((local.updatedAt||0)>(d.updatedAt||0)));
-          const merged=mergeStates(localNewer?local:d, localNewer?d:local);
-          hydrateState(merged);
-          try{localStorage.setItem(STORE_KEY,statePayload());}catch(e){}
-          hasSave=true;
-          refreshAfterSync();
-          __lastSynced=null;pushState(); // 把合并结果写回后端（含较新的本地数据）
-        }
-        return;
-      }
+    if(!r.ok)throw new Error("HTTP "+r.status);
+    const d=await r.json();
+    if(!d||!d.status||!Object.keys(d.status).length)throw new Error("云端暂无进度数据");
+    __serverUp=true;setSyncUI("ok");
+
+    // 本机有未上传改动：先把改动推上去（服务端合并不会丢），再以云端为准覆盖
+    if(__dirty && !S.active){
+      __dirty=false;__lastSynced=null;
+      await pushState();
+      const r2=await fetch(apiURL(),{cache:"no-store",headers:apiHeaders()});
+      const d2=await r2.json();
+      if(d2&&d2.status){applyCloud(d2,opts.force);return;}
     }
-    __serverUp=true;
-    try{if(S.savedQueue&&S.queue.length){__lastSynced=null;pushState();}}catch(e){}
-  }catch(e){__serverUp=false;}
+    // 与上次拉取完全相同，且本机无改动：无需刷新界面
+    if(!opts.force && (d.updatedAt||0)===__lastPulledAt && !__dirty)return;
+    // 答题中不打断；状态已同步，等回到首页再覆盖
+    if(S.active && !opts.force)return;
+    applyCloud(d,opts.force);
+  }catch(e){
+    __serverUp=false;
+    setSyncUI("off","云端连接失败（"+(e&&e.message||e)+"）· 当前使用本机进度");
+    if(opts.force)toast("云端连接失败，未能恢复","no");
+  }finally{__pulling=false;}
 }
 
 /* ---------- 手动修正：题型重建 / 覆盖层 ---------- */
@@ -1618,6 +1672,11 @@ function initScope(){
 }
 function bind(){
   initScope();syncSettingsUI();syncUndoUI();Speech.initVoices();
+  $("syncBtn").addEventListener("click",()=>{
+    if(!CAN_SYNC){toast("当前是本地文件模式，没有云同步","no");return;}
+    if(!confirm("用云端（手机上的最新进度）覆盖当前浏览器的数据吗？\n\n当前浏览器里还没同步上去的操作会丢失。"))return;
+    pullServer({force:true});
+  });
   let lastChip=null;
   ["setScope","setCat","setCount","setOrder","setVoiceSrc"].forEach(id=>$(id).addEventListener("change",()=>{
     readSettings();if(S.active&&cardBi!=null)updateWordBar(cardBi,S.revealed);
@@ -1806,7 +1865,7 @@ function softPull(){try{if(!S.active&&document.visibilityState==="visible")pullS
 document.addEventListener("visibilitychange",function(){try{
   if(document.visibilityState==="hidden"){
     if(!CAN_SYNC)return;
-    var b=statePayload();
+    var b=cloudPayload();
     if(navigator.sendBeacon){navigator.sendBeacon(apiURL()+(IS_LOCAL?"":"?token="+encodeURIComponent(SYNC_TOKEN)),new Blob([b],{type:"application/json"}));}
     else{pushState();}
   }else{softPull();}
