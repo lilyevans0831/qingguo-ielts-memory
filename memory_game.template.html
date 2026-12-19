@@ -1,0 +1,1815 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>记忆检验 · 彩色标注自测</title>
+<style>
+:root{
+  --bg:#f3f6fb; --paper:#ffffff; --ink:#1f2733; --muted:#7c8899; --line:#e5eaf3;
+  --blue:#3f6fbf; --red:#c00000; --green:#5a9b38;
+  --blue-soft:#e8f0fd; --red-soft:#fdeaea; --green-soft:#eaf4e2;
+  --shadow:0 12px 34px rgba(30,44,76,.09); --shadow-sm:0 4px 14px rgba(30,44,76,.07);
+  --radius:18px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--ink); min-height:100vh;
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Segoe UI",sans-serif;
+  font-size:15px; line-height:1.75;
+  background-image:radial-gradient(circle at 12% 8%,rgba(63,111,191,.06),transparent 40%),radial-gradient(circle at 88% 4%,rgba(192,0,0,.045),transparent 38%);
+}
+button,select,input{font:inherit}
+button{cursor:pointer;border:none;background:none;color:inherit}
+.hide{display:none !important}
+
+/* ---------- 顶栏 ---------- */
+.topbar{
+  position:sticky;top:0;z-index:30;background:rgba(255,255,255,.88);backdrop-filter:blur(14px);
+  border-bottom:1px solid var(--line);padding:11px 20px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;
+}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:17px;letter-spacing:.5px}
+.brand .logo{width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,var(--blue),#6a9bdf);display:grid;place-items:center;color:#fff;font-size:16px;box-shadow:0 4px 10px rgba(63,111,191,.3)}
+.brand small{display:block;font-weight:500;font-size:11px;color:var(--muted);letter-spacing:0;line-height:1.2}
+.stats{display:flex;gap:8px;margin-left:auto;flex-wrap:wrap}
+.pill{background:#f5f7fc;border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:12.5px;font-weight:600;
+  color:var(--muted);white-space:nowrap;font-family:inherit;cursor:pointer;transition:background .18s,border-color .18s,transform .18s}
+.pill b{font-size:14px;color:var(--ink)}
+.pill.ok b{color:var(--green)} .pill.no b{color:var(--red)}
+.pill:hover{background:#e9f0fd;border-color:#b9cdf0;transform:translateY(-1px)}
+.pill.no:hover{background:#fdeeee;border-color:#eab9b9}
+.pill.ok:hover{background:#eaf6e8;border-color:#b6d8ae}
+.pill:active{transform:none}
+.tbtn{border:1px solid var(--line);background:#fff;border-radius:10px;padding:7px 12px;font-size:13px;font-weight:600;color:#4a5568;transition:.18s}
+.tbtn:hover{border-color:var(--blue);color:var(--blue);transform:translateY(-1px)}
+.tbtn.on{background:var(--blue-soft);border-color:#c6d9f5;color:var(--blue)}
+.tbtn.sounding{background:var(--blue);border-color:var(--blue);color:#fff;transform:scale(1.06)}
+
+/* ---------- 布局 ---------- */
+.app{max-width:1480px;margin:0 auto;padding:20px;display:grid;grid-template-columns:minmax(0,1fr) 430px;gap:20px;align-items:start}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+.left{min-height:640px;overflow:hidden}
+
+/* ---------- 开始页 ---------- */
+.start{padding:34px 38px 40px}
+.eyebrow{font-size:12px;font-weight:800;letter-spacing:2px;color:var(--blue);text-transform:uppercase}
+.start h1{font-size:32px;margin:8px 0 6px;letter-spacing:-.5px;line-height:1.3}
+.start .sub{color:var(--muted);margin:0 0 26px;font-size:14.5px}
+.howto{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:28px}
+.step{background:#f8faff;border:1px solid var(--line);border-radius:14px;padding:15px 14px}
+.step .n{width:24px;height:24px;border-radius:8px;background:var(--blue);color:#fff;display:grid;place-items:center;font-size:12px;font-weight:800;margin-bottom:9px}
+.step b{display:block;font-size:13.5px;margin-bottom:3px}
+.step span{font-size:12.5px;color:var(--muted);line-height:1.6}
+.settings{display:grid;grid-template-columns:repeat(2,1fr);gap:16px 20px;padding:22px;background:#fbfcff;border:1px solid var(--line);border-radius:16px;margin-bottom:22px}
+.field label{display:block;font-size:12.5px;font-weight:700;color:#5a6678;margin-bottom:7px}
+.field select,.field input[type=text]{width:100%;padding:9px 11px;border:1px solid #dde4f0;border-radius:10px;background:#fff;font-size:14px;color:var(--ink);outline:none;transition:.18s}
+.field select:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(63,111,191,.12)}
+.checks{display:flex;gap:20px;flex-wrap:wrap;align-items:center}
+.chk{display:flex;align-items:center;gap:7px;font-size:13.5px;color:#4a5568;cursor:pointer;user-select:none}
+.chk input{width:16px;height:16px;accent-color:var(--blue)}
+.matchline{display:flex;align-items:baseline;gap:8px;margin-bottom:20px;font-size:14px;color:var(--muted)}
+.matchline b{font-size:24px;color:var(--blue);font-weight:800}
+.actions{display:flex;gap:12px;flex-wrap:wrap}
+.btn{padding:12px 24px;border-radius:12px;font-weight:700;font-size:14.5px;transition:.2s;display:inline-flex;align-items:center;gap:8px}
+.btn.primary{background:linear-gradient(135deg,var(--blue),#5b8dda);color:#fff;box-shadow:0 8px 20px rgba(63,111,191,.28)}
+.btn.primary:hover{transform:translateY(-2px);box-shadow:0 12px 26px rgba(63,111,191,.36)}
+.btn.ghost{background:#fff;border:1px solid var(--line);color:#4a5568}
+.btn.ghost:hover{border-color:var(--blue);color:var(--blue)}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none !important;box-shadow:none}
+.legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:26px;padding-top:18px;border-top:1px dashed var(--line);font-size:12.5px;color:var(--muted)}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.legend .c{background:var(--blue)} .legend .f{background:var(--red)} .legend .e{background:var(--green)}
+
+/* ---------- 游戏页 ---------- */
+.play{padding:26px 32px 34px}
+.playhead{display:flex;align-items:center;gap:12px;margin-bottom:8px;flex-wrap:wrap}
+.badge{font-size:11.5px;font-weight:800;padding:4px 10px;border-radius:999px;letter-spacing:.3px}
+.badge.core{background:var(--blue-soft);color:var(--blue)}
+.badge.focus{background:var(--red-soft);color:var(--red)}
+.badge.extra{background:var(--green-soft);color:var(--green)}
+.ctx{font-size:12.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.progress{height:7px;background:#eef2f9;border-radius:99px;overflow:hidden;margin:14px 0 6px}
+.progress i{display:block;height:100%;background:linear-gradient(90deg,var(--blue),#7fb2e8);border-radius:99px;transition:width .35s ease}
+.pmeta{display:flex;justify-content:space-between;font-size:12.5px;color:var(--muted);margin-bottom:22px}
+.combo{color:#e07b18;font-weight:800}
+
+.card{
+  background:linear-gradient(180deg,#fff,#fcfdff);border:1px solid var(--line);border-radius:16px;
+  box-shadow:var(--shadow-sm);padding:26px 26px 24px;position:relative;overflow:hidden;min-height:190px;
+  animation:cardIn .32s cubic-bezier(.2,.8,.3,1);
+}
+@keyframes cardIn{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
+.card::before{content:"";position:absolute;left:0;top:0;right:0;height:4px;background:var(--accent,var(--blue))}
+.card .qhint{font-size:12.5px;color:var(--muted);margin-bottom:16px;display:flex;align-items:center;gap:7px}
+.card .qhint .dot{width:7px;height:7px;border-radius:50%;background:var(--accent,var(--blue));animation:pulse 1.6s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+.card .body{font-size:17px;line-height:2.15;word-break:break-word;color:#26303e}
+.card .body .mk{font-weight:650;border-radius:4px;padding:0 2px;animation:revealIn .3s ease}
+.mk-core{color:var(--blue);background:rgba(63,111,191,.07)}
+.mk-focus{color:var(--red);background:rgba(192,0,0,.06)}
+.mk-extra{color:var(--green);background:rgba(90,155,56,.09)}
+@keyframes revealIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.blank{display:inline-block;height:1.25em;vertical-align:-.22em;border-radius:6px;position:relative;
+  background:var(--bc);box-shadow:inset 0 0 0 1px var(--bl);cursor:pointer;transition:transform .18s,box-shadow .18s;
+  background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.32) 0 5px,transparent 5px 10px)}
+.blank::after{content:"?";position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-weight:800;font-size:.82em;text-shadow:0 1px 2px rgba(0,0,0,.18)}
+.blank:hover{transform:translateY(-2px);box-shadow:inset 0 0 0 1px var(--bl),0 4px 10px rgba(30,44,76,.14)}
+.blank-core{--bc:#c9dcf8;--bl:#a9c6ef}
+.blank-focus{--bc:#f6cccc;--bl:#e8aaaa}
+.blank-extra{--bc:#d6ebc4;--bl:#b9d99c}
+.card.answered .qhint .dot{animation:none;background:var(--green)}
+
+.wordbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:18px;padding-top:15px;border-top:1px dashed var(--line)}
+.wordbar:empty{display:none}
+.wlabel{font-size:12px;color:var(--muted);margin-right:2px}
+.wordchip{display:inline-flex;align-items:center;gap:6px;background:#f2f6fe;border:1px solid #d8e4f8;color:var(--blue);
+  border-radius:999px;padding:5px 13px;font-size:13px;font-weight:700;transition:.18s}
+.wordchip:hover{background:var(--blue);color:#fff;transform:translateY(-2px);box-shadow:0 5px 12px rgba(63,111,191,.25)}
+.wordchip.playing{background:var(--blue);color:#fff;animation:voicePulse .8s ease}
+@keyframes voicePulse{0%,100%{box-shadow:0 0 0 0 rgba(63,111,191,.35)}50%{box-shadow:0 0 0 7px rgba(63,111,191,0)}}
+.answerbar{margin-top:22px;display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.answerbar .spacer{flex:1}
+.btn.reveal{background:#fff;border:1.5px solid var(--blue);color:var(--blue)}
+.btn.reveal:hover{background:var(--blue-soft)}
+.btn.ok{background:linear-gradient(135deg,#4f9b3f,#6db355);color:#fff;box-shadow:0 8px 18px rgba(79,155,63,.24)}
+.btn.ok:hover{transform:translateY(-2px)}
+.btn.no{background:linear-gradient(135deg,#cf3a3a,#e05c5c);color:#fff;box-shadow:0 8px 18px rgba(207,58,58,.22)}
+.btn.no:hover{transform:translateY(-2px)}
+.kbd{font-size:11px;opacity:.65;font-weight:600;border:1px solid currentColor;border-radius:5px;padding:0 5px;margin-left:4px}
+.sfx{font-size:12px;opacity:.7;margin-left:5px;vertical-align:1px}
+.skip{font-size:12.5px;color:var(--muted);text-decoration:underline;text-underline-offset:3px;padding:8px}
+.skip:hover{color:var(--blue)}
+.skip.undo{text-decoration:none;border:1px dashed var(--line);border-radius:9px;padding:7px 12px;background:#fff;
+  color:var(--blue);font-weight:700;white-space:nowrap;transition:.18s}
+.skip.undo:hover:not(:disabled){background:var(--blue-soft);border-color:var(--blue);transform:translateY(-1px)}
+.skip.undo:disabled,.btn:disabled{opacity:.62;cursor:not-allowed}
+.skip.undo:disabled{background:#f7f9fd;color:#8995a8}
+.skip.undo:disabled:hover{background:#f7f9fd;border-color:var(--line);color:#8995a8;transform:none}
+.keytip{text-align:center;font-size:12px;color:#a0aaba;margin-top:18px}
+
+/* ---------- 完成页 ---------- */
+.done{padding:44px 38px;text-align:center}
+.done .big{font-size:56px;line-height:1;margin-bottom:10px}
+.done h2{font-size:26px;margin:0 0 8px}
+.done p{color:var(--muted);margin:0 0 28px}
+.scoreboard{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:28px}
+.sc{background:#f8faff;border:1px solid var(--line);border-radius:14px;padding:18px 10px}
+.sc b{display:block;font-size:30px;font-weight:800;line-height:1.2}
+.sc span{font-size:12.5px;color:var(--muted)}
+.sc.g b{color:var(--green)} .sc.r b{color:var(--red)} .sc.b b{color:var(--blue)}
+.done .actions{justify-content:center}
+
+/* ---------- 原文面板 ---------- */
+.docpanel{display:flex;flex-direction:column;max-height:calc(100vh - 40px);position:sticky;top:20px}
+.dochead{padding:16px 18px 13px;border-bottom:1px solid var(--line);flex:none}
+.dochead .t{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.dochead h3{margin:0;font-size:15px;font-weight:800}
+.dochead .docstats{font-size:12px;color:var(--muted);margin-top:5px}
+.docctrls{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.docctrls .tbtn{padding:5px 9px;font-size:11.5px}
+.docbody{overflow-y:auto;padding:16px 18px 26px;flex:1;scroll-behavior:smooth}
+.docbody::-webkit-scrollbar{width:8px}
+.docbody::-webkit-scrollbar-thumb{background:#d5ddea;border-radius:9px}
+.doc-part{font-size:14px;font-weight:800;color:var(--blue);margin:22px 0 12px;padding-bottom:7px;border-bottom:2px solid var(--blue-soft)}
+.doc-topic{font-size:13px;font-weight:800;color:#26324a;margin:18px 0 8px;padding:6px 10px;background:#f3f6fc;border-radius:8px}
+.doc-sec{font-size:12px;font-weight:700;color:#7a879b;margin:14px 0 6px;padding-left:9px;border-left:3px solid #cdd9ec}
+.doc-item{font-size:13.5px;line-height:1.9;padding:7px 10px;margin:3px 0;border-radius:9px;border-left:3px solid transparent;
+  color:#2c3543;transition:background .2s,border-color .2s,opacity .2s;position:relative;word-break:break-word}
+.doc-item + .doc-item{border-top:1px solid #f2f5fa}
+.doc-item .mk{font-weight:650;border-radius:3px;padding:0 1px}
+.doc-item.is-no{background:#fff3f3;border-left-color:var(--red);box-shadow:0 2px 8px rgba(192,0,0,.08)}
+.doc-item.is-no .tag-no{display:inline-block}
+.tag-no{display:none;background:var(--red);color:#fff;font-size:10px;font-weight:800;padding:1px 7px;border-radius:99px;margin-right:8px;vertical-align:2px;letter-spacing:.3px}
+.doc-item.is-ok{opacity:.42;text-decoration:line-through;text-decoration-color:#9aa6b6}
+body:not(.show-removed) .doc-item.is-ok{display:none}
+body.show-removed .doc-item.is-ok{display:block;background:#fafbfd}
+@keyframes flyout{to{opacity:0;transform:translateX(26px) scale(.97)}}
+.doc-item.anim-remove{animation:flyout .32s ease forwards}
+.doc-note{font-size:13px;color:#6b7789;padding:4px 10px;line-height:1.8}
+.empty{text-align:center;color:var(--muted);font-size:13px;padding:30px 10px}
+
+/* ---------- toast / 特效 ---------- */
+.toast{position:fixed;left:50%;top:78px;transform:translate(-50%,-16px);z-index:80;opacity:0;pointer-events:none;
+  padding:11px 20px;border-radius:12px;font-weight:700;font-size:14px;color:#fff;box-shadow:0 10px 28px rgba(0,0,0,.18);transition:.28s}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.toast.ok{background:linear-gradient(135deg,#4f9b3f,#6db355)}
+.toast.no{background:linear-gradient(135deg,#cf3a3a,#e05c5c)}
+.spark{position:fixed;pointer-events:none;z-index:90;font-size:22px;animation:sparkUp .9s ease-out forwards}
+@keyframes sparkUp{0%{opacity:1;transform:translateY(0) scale(.6) rotate(0)}100%{opacity:0;transform:translateY(-90px) scale(1.5) rotate(25deg)}}
+.confetti{position:fixed;inset:0;pointer-events:none;z-index:70;overflow:hidden}
+.confetti i{position:absolute;width:9px;height:14px;border-radius:2px;opacity:.9;animation:fall 2.6s linear forwards}
+@keyframes fall{to{transform:translateY(105vh) rotate(720deg);opacity:0}}
+
+/* ---------- 响应式 ---------- */
+@media (max-width:1000px){
+  .app{grid-template-columns:minmax(0,1fr) minmax(268px,340px);gap:12px;padding:12px}
+  .docpanel{max-height:calc(100vh - 24px);top:12px}
+  .start{padding:26px 24px 30px}
+  .play{padding:20px 20px 26px}
+  .done{padding:34px 24px}
+  .card{padding:20px 18px}
+  .dochead{padding:13px 14px 11px}
+  .docbody{padding:12px 14px 22px}
+  .topbar{padding:9px 14px;gap:10px}
+  .tbtn{padding:6px 9px;font-size:12px}
+}
+@media (max-width:700px){
+  .app{grid-template-columns:1fr;padding:12px}
+  .docpanel{position:fixed;left:0;right:0;bottom:0;top:auto;max-height:76vh;border-radius:20px 20px 0 0;
+    transform:translateY(105%);transition:transform .3s cubic-bezier(.2,.8,.3,1);z-index:50;box-shadow:0 -12px 40px rgba(30,44,76,.18)}
+  body.doc-open .docpanel{transform:none}
+  .docgrab{display:inline-flex !important}
+  .left{min-height:auto}
+}
+@media (max-width:640px){
+  .start{padding:24px 20px 30px} .play{padding:20px 18px 28px} .done{padding:32px 20px}
+  .start h1{font-size:25px} .howto{grid-template-columns:1fr}
+  .settings{grid-template-columns:1fr;gap:13px;padding:16px}
+  .card{padding:20px 16px} .card .body{font-size:16px}
+  .topbar{padding:9px 12px;gap:8px} .brand small{display:none}
+  .scoreboard{grid-template-columns:1fr 1fr 1fr;gap:8px} .sc b{font-size:23px}
+  .btn{padding:11px 16px;font-size:13.5px}
+}
+.docgrab{display:none}
+
+/* ---------- 条目编辑 ---------- */
+.doc-edit{display:inline-block;font-size:11px;line-height:1.4;padding:1px 6px;margin-left:6px;border-radius:6px;
+  border:1px solid var(--line);color:var(--blue);background:#fff;opacity:.16;transition:opacity .15s,background .15s;vertical-align:1px}
+.doc-item:hover .doc-edit,.doc-note:hover .doc-edit{opacity:1}
+.doc-edit:hover{background:var(--blue-soft);border-color:#b9cdf0}
+.editlink{font-size:12.5px;color:var(--blue);text-decoration:underline;text-underline-offset:3px;padding:8px}
+.editlink:hover{color:var(--ink)}
+.edmask{position:fixed;inset:0;z-index:80;background:rgba(24,34,54,.44);backdrop-filter:blur(3px);
+  display:flex;align-items:center;justify-content:center;padding:20px}
+.edbox{width:min(690px,100%);max-height:90vh;overflow:auto;background:var(--paper);border-radius:18px;
+  box-shadow:0 24px 70px rgba(20,34,60,.28);padding:22px 24px 20px;animation:edin .2s ease}
+@keyframes edin{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:none}}
+.edhead{display:flex;align-items:flex-start;gap:10px;margin-bottom:14px}
+.edhead h3{font-size:17px;margin:0}
+.edhead .edsub{font-size:12px;color:var(--muted);margin-top:3px}
+.edclose{margin-left:auto;font-size:21px;color:var(--muted);padding:0 4px;line-height:1}
+.edctx{background:#f7f9fd;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:12.5px;
+  color:var(--muted);margin-bottom:14px;max-height:118px;overflow:auto;line-height:1.7}
+.edctx .cur{display:block;background:var(--blue-soft);border-radius:6px;padding:3px 7px;margin:3px 0;color:var(--ink)}
+.edlabel{font-size:12.5px;font-weight:700;color:var(--muted);margin:14px 0 8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.edlabel em{font-style:normal;font-weight:500;color:#9aa6b6;font-size:11.5px}
+.edrow{display:flex;gap:8px;align-items:center;margin-bottom:7px}
+.edrow .dot{width:10px;height:10px;border-radius:99px;flex:none}
+.edrow .ed-txt{flex:1;min-width:0;padding:7px 10px;border:1px solid var(--line);border-radius:8px;font-size:13.5px;background:#fff}
+.edrow .ed-txt:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-soft)}
+.edrow .ed-cat{padding:7px 8px;border:1px solid var(--line);border-radius:8px;font-size:12px;background:#fff;max-width:136px}
+.edrow .ed-del{color:var(--muted);font-size:15px;padding:4px 7px;border-radius:7px;flex:none}
+.edrow .ed-del:hover{background:var(--red-soft);color:var(--red)}
+.edadd{font-size:12.5px;color:var(--blue);padding:6px 0}
+.edsplit{font-size:12.5px;color:var(--green);padding:6px 0}
+.edtools{display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin-top:2px}
+.edtools button{margin:0}
+.edrow .ed-eye{flex:none;min-width:94px;padding:7px 8px;border:1px solid var(--line);border-radius:8px;font-size:12px;background:#fff;color:var(--muted);cursor:pointer;text-align:center}
+.edrow .ed-eye.on{background:var(--blue-soft);border-color:#b9cdf0;color:var(--blue);font-weight:700}
+.edrow .ed-eye:hover{border-color:var(--blue)}
+.edlegend{font-size:11.5px;color:#9aa6b6;margin-top:9px;line-height:1.75;background:#f7f9fd;border-radius:8px;padding:8px 10px}
+.edlegend b{color:var(--ink)}
+.edpvhint{font-size:11.5px;color:#9aa6b6;margin-top:7px;line-height:1.6}
+.edpreview{background:#fbfcff;border:1px dashed #cdd9ec;border-radius:10px;padding:11px 13px;font-size:14px;line-height:1.9;margin-top:6px;min-height:44px}
+.edopts{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:14px 0 4px;font-size:13px}
+.edopts label{display:flex;align-items:center;gap:7px;cursor:pointer}
+.edfoot{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
+.ednote{font-size:11.5px;color:#9aa6b6;margin-top:10px;line-height:1.6}
+@media (max-width:640px){.edbox{padding:18px 16px}.edrow .ed-cat{max-width:98px}.edrow .ed-eye{min-width:78px;font-size:11px}}
+/* 「熟悉」：连记三遍 / 手动标记后永久退出复习 */
+.pill.fam b{color:#a67c0a}
+.pill.fam:hover{background:#fff6dc;border-color:#e8d59a}
+.btn.fam{background:linear-gradient(135deg,#c8961c,#e0b23c);color:#fff;box-shadow:0 8px 18px rgba(200,150,28,.22)}
+.btn.fam:hover{transform:translateY(-2px)}
+.doc-item .tag-fam{display:none;background:#a67c0a;color:#fff;font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:99px;margin-right:8px;vertical-align:2px}
+.doc-item.is-familiar .tag-fam{display:inline-block}
+.doc-item.is-familiar{opacity:.42;text-decoration:line-through;text-decoration-color:#9aa6b6}
+body:not(.show-removed) .doc-item.is-familiar{display:none}
+body.show-removed .doc-item.is-familiar{display:block;background:#fffdf4}
+.famlist{max-height:44vh;overflow:auto;margin-top:12px;border:1px solid var(--line);border-radius:10px;background:#fff}
+.famrow{display:flex;gap:10px;align-items:center;padding:9px 12px;border-bottom:1px solid var(--line);font-size:13px}
+.famrow:last-child{border-bottom:none}
+.famrow .famtxt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.famrow .famctx{color:#9aa6b6;font-size:11.5px;white-space:nowrap;max-width:170px;overflow:hidden;text-overflow:ellipsis}
+.famrow button{white-space:nowrap}
+.scoreboard{grid-template-columns:repeat(4,1fr)}
+.ansline{padding:3px 0;line-height:1.85}
+.ansline+.ansline{border-top:1px dashed #e8edf5;margin-top:5px;padding-top:7px}
+.ansline.head{font-weight:600}
+.zhmask{display:block;margin-top:12px;padding:8px 12px;border:1px dashed #c7d5ee;border-radius:9px;
+  background:#f7faff;color:#7a8aa6;font-size:12.5px;font-weight:500}
+.card.answered .ansline{animation:fadeUp .28s ease both}
+@keyframes fadeUp{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+/* v12：整组英文题面（中文遮住）+ 中文答案 */
+.enline{padding:2px 0;line-height:1.95}
+.enline+.enline{border-top:1px dashed #eef2f8;margin-top:5px;padding-top:7px}
+.blank-zh{--bc:#dbe6f6;--bl:#b9cbe8}
+.blank-zh::after{content:"中";font-size:.7em}
+.zhanswer{background:#f5f9ff;border:1px solid #dce8fa;border-radius:12px;padding:14px 16px;
+  margin-bottom:14px;animation:fadeUp .28s ease both}
+.zhtitle{font-size:11.5px;font-weight:800;letter-spacing:.06em;color:var(--blue);margin-bottom:8px}
+.zhans{font-size:16.5px;line-height:1.85;color:#1f3557;padding:4px 0}
+.zhans+.zhans{border-top:1px dashed #dce8fa}
+.zhans.empty{color:#8b99ad;font-size:14px}
+.ansrc{margin-top:6px;padding-top:10px;border-top:1px dashed var(--line)}
+.ansrc .zhtitle{color:var(--muted)}
+.ansrc .ansline{font-size:14px;line-height:1.8}
+@media (max-width:640px){.scoreboard{grid-template-columns:repeat(2,1fr)}.famrow .famctx{display:none}}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">✓</div>
+    <div>记忆检验<small>彩色标注 · 主动回忆自测</small></div>
+  </div>
+  <div class="stats">
+    <button type="button" class="pill ok" id="pillOk" title="已记住但连记未满 3 遍（还会再考）· 点击显示 / 隐藏已删除条目">已记住 <b id="stOk">0</b></button>
+    <button type="button" class="pill no" id="pillNo" title="点击：集中重练所有「不记得」的条目">待复习 <b id="stNo">0</b></button>
+    <button type="button" class="pill fam" id="pillFam" title="连记 3 遍或手动标记 · 永久不再复习 · 点击查看 / 恢复">★ 熟悉 <b id="stFam">0</b></button>
+    <button type="button" class="pill" id="pillAll" title="点击：查看记忆点说明">记忆点 <b id="stAll">0</b></button>
+  </div>
+  <button class="tbtn on" id="soundBtn" title="开关音效">🔊 音效</button>
+  <button class="tbtn" id="btnTestSound" title="依次试听：记得 / 不记得 / 揭晓 三种音效，并检查浏览器音频状态">🔈 试听</button>
+  <button class="tbtn on" id="voiceBtn" title="单词美式女声发音开关">🔤 发音</button>
+  <button class="tbtn docgrab" id="docToggle">📄 原文</button>
+  <button class="tbtn" id="homeBtn">🏠 首页</button>
+</header>
+
+<div class="app">
+  <!-- 左：主游戏区 -->
+  <main class="panel left">
+
+    <!-- 开始页 -->
+    <section class="start" id="viewStart">
+      <div class="eyebrow">MEMORY CHECK</div>
+      <h1>这些彩色标注，你还记得吗？</h1>
+      <p class="sub">统一出英文、回忆中文：一个词条连同它的多条释义 / 搭配 / 例句算一张卡；题面保留整组完整英文（彩色标注词照常高亮），中文释义与整句翻译全部遮住，点揭晓先给中文答案、再附完整彩色原文对照。记得的整条从原文删掉，没记住的标注待复习；连记 3 遍才标「熟悉」、永久不再复习。</p>
+
+      <div class="howto">
+        <div class="step"><div class="n">1</div><b>看英文想中文</b><span>题面给出完整英文句子和彩色重点词，先回忆对应的中文释义与整句翻译。</span></div>
+        <div class="step"><div class="n">2</div><b>揭晓核对</b><span>点「揭晓答案」，先看中文答案，再对照完整彩色原文，诚实判断。</span></div>
+        <div class="step"><div class="n">3</div><b>删或标</b><span>「记得」→ 整条从原文移除（还会再考）；「不记得」→ 标待复习；★ 熟悉 → 永久不再复习。</span></div>
+      </div>
+
+      <div class="settings">
+        <div class="field"><label>检验范围</label><select id="setScope"></select></div>
+        <div class="field"><label>标注类别</label>
+          <select id="setCat">
+            <option value="all">全部类别</option>
+            <option value="core">🔵 核心词汇 / 词根 / 释义</option>
+            <option value="focus">🔴 重点 / 引申 / 多义</option>
+            <option value="extra">🟢 补充标注</option>
+          </select></div>
+        <div class="field"><label>本轮题量</label>
+          <select id="setCount">
+            <option value="10">10 条</option><option value="20" selected>20 条</option>
+            <option value="50">50 条</option><option value="100">100 条</option>
+            <option value="all">全部</option>
+          </select></div>
+        <div class="field"><label>出题顺序</label>
+          <select id="setOrder"><option value="random">随机打乱</option><option value="seq">按原文顺序</option></select></div>
+        <div class="field" style="grid-column:1/-1"><label>🔤 单词发音 · 美式女声</label>
+          <select id="setVoiceSrc">
+            <option value="auto">自动：在线真人美音优先，离线自动用系统美式女声</option>
+            <option value="online">仅在线真人美音（需联网）</option>
+            <option value="local">仅系统美式女声（离线可用，如 Samantha / Zira）</option>
+            <option value="off">关闭发音</option>
+          </select></div>
+        <div class="field" style="grid-column:1/-1">
+          <div class="checks">
+            <label class="chk" title="开启：单次「记得」只算临时记忆，要连续 3 遍才标熟悉；关闭：一次记得就不再复习"><input type="checkbox" id="setSkip" checked> 🔁 三遍才熟悉（防临时记忆）</label>
+            <label class="chk"><input type="checkbox" id="setSound" checked> 开启音效</label>
+            <label class="chk"><input type="checkbox" id="setCompact" checked> 原文只显示标注条目</label>
+          </div>
+        </div>
+      </div>
+
+      <div class="matchline">本轮可检验 <b id="matchCount">0</b> 条记忆点 <span id="matchHint"></span></div>
+      <div class="actions">
+        <button class="btn primary" id="btnStart">开始检验 <span class="kbd">↵</span></button>
+        <button class="btn ghost hide" id="btnContinue">继续上次进度</button>
+        <button class="btn ghost hide" id="btnRetry">只练待复习</button>
+        <button class="btn ghost" id="btnReset">重置进度</button>
+      </div>
+      <div class="legend">
+        <span><i class="c"></i>核心词汇 / 词根 / 释义</span>
+        <span><i class="f"></i>重点 / 引申 / 多义</span>
+        <span><i class="e"></i>补充标注</span>
+        <span style="margin-left:auto">共 <b id="legendTotal">0</b> 个彩色记忆点 · 来源：彩色标注内容整理.docx</span>
+      </div>
+    </section>
+
+    <!-- 游戏页 -->
+    <section class="play hide" id="viewPlay">
+      <div class="playhead">
+        <span class="badge" id="cardBadge">核心词汇</span>
+        <span class="ctx" id="cardCtx"></span>
+      </div>
+      <div class="progress"><i id="progBar" style="width:0%"></i></div>
+      <div class="pmeta"><span id="progText">第 1 / 20 条</span><span class="combo" id="comboText"></span></div>
+
+      <div class="card" id="cardBox">
+        <div class="qhint"><span class="dot"></span><span id="qHintText">回忆一下，被遮住的彩色内容是什么？</span></div>
+        <div class="body" id="cardBody"></div>
+        <div class="wordbar" id="wordBar"></div>
+      </div>
+
+      <div class="answerbar" id="answerBar">
+        <button class="btn reveal" id="btnReveal" title="揭晓并播放提示音">👁 显示答案 <span class="kbd">空格</span><span class="sfx">♪</span></button>
+        <button class="btn ok hide" id="btnOk" title="记得 · 清脆上行音效">✅ 记得，删掉 <span class="kbd">→</span><span class="sfx">♪</span></button>
+        <button class="btn no hide" id="btnNo" title="不记得 · 连记次数清零，标注待复习">❌ 不记得，标注 <span class="kbd">←</span><span class="sfx">♪</span></button>
+        <button class="btn fam hide" id="btnFamiliar" title="一看就会：直接标为熟悉，永久不再复习（快捷键 F）">★ 熟悉，不再复习 <span class="kbd">F</span></button>
+        <button class="skip undo" id="btnUndo" title="回到上一条重新作答（快捷键 Z）">↶ 撤销上一条</button>
+        <span class="spacer"></span>
+        <button class="editlink" id="btnEdit" title="修正这条的文字与彩色标注（快捷键 E）">✎ 编辑这条</button>
+        <button class="skip" id="btnSkip">跳过这条</button>
+      </div>
+      <div class="keytip">出英文、回忆中文释义 · 揭晓看整条词条的完整中英原文　｜　快捷键：空格 揭晓 · → 记得 · ← 不记得 · F 标熟悉 · Z / 退格键 撤销 · E 编辑这条　｜　连记 3 遍「记得」自动标熟悉</div>
+    </section>
+
+    <!-- 完成页 -->
+    <section class="done hide" id="viewDone">
+      <div class="big">🎯</div>
+      <h2>本轮检验完成</h2>
+      <p id="doneSub">记得的已从原文删除，没记住的已高亮标注，去右侧原文看看结果吧。</p>
+      <div class="scoreboard">
+        <div class="sc g"><b id="scOk">0</b><span>记得 · 已从原文删除</span></div>
+        <div class="sc r"><b id="scNo">0</b><span>不记得 · 待复习</span></div>
+        <div class="sc b"><b id="scRate">0%</b><span>本轮掌握率</span></div>
+        <div class="sc" style="color:#a67c0a"><b id="scFam">0</b><span>★ 熟悉 · 不再复习</span></div>
+      </div>
+      <div class="actions">
+        <button class="btn ghost" id="btnUndoDone" title="回到最后一条重新作答">↶ 回退重选</button>
+        <button class="btn primary" id="btnRetryDone">🔁 只练待复习</button>
+        <button class="btn ghost" id="btnExportHtml">⬇ 导出标注原文</button>
+        <button class="btn ghost" id="btnExportDoc">📄 导出 Word</button>
+        <button class="btn ghost" id="btnCopy">📋 复制纯文本</button>
+        <button class="btn ghost" id="btnExportEdits">⬇ 导出修改清单</button>
+        <button class="btn ghost" id="btnHomeDone">🏠 返回首页</button>
+      </div>
+      <p style="margin-top:24px;font-size:12.5px;color:#a0aaba" id="doneNote"></p>
+    </section>
+  </main>
+
+  <!-- 右：原文视图 -->
+  <aside class="panel docpanel" id="docPanel">
+    <div class="dochead">
+      <div class="t"><h3>📄 原文 · 实时整理</h3><button class="tbtn docgrab" id="docClose">收起</button></div>
+      <div class="docstats" id="docStats">尚未开始检验</div>
+      <div class="docctrls">
+        <button class="tbtn" id="btnToggleRemoved">👁 显示已删除</button>
+        <button class="tbtn on" id="btnCompact">📌 仅标注条目</button>
+        <button class="tbtn" id="btnLocate">⤓ 定位当前</button>
+        <button class="tbtn" id="btnExportHtml2">⬇ 导出</button>
+      </div>
+    </div>
+    <div class="docbody" id="docBody"><div class="empty">开始检验后，这里会实时显示<br>哪些被删除、哪些被标注 ✨</div></div>
+  </aside>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- 条目编辑弹窗 -->
+<div class="edmask hide" id="editMask">
+  <div class="edbox" role="dialog" aria-modal="true" aria-label="编辑这条内容">
+    <div class="edhead">
+      <div><h3>✎ 编辑这条内容</h3><div class="edsub" id="edSub"></div></div>
+      <button class="edclose" id="edClose" title="关闭">×</button>
+    </div>
+    <div class="edctx" id="edCtx"></div>
+    <div class="edlabel">① 拆分内容 <em>一行 = 一块文字；右边「显示 / 遮住」直接决定它在题面里露不露</em></div>
+    <div id="edRows"></div>
+    <div class="edtools">
+      <button class="edadd" id="edAdd">＋ 手动加一块</button>
+      <button class="edsplit" id="edSplit">✂ 一键拆成「词 / 释义」（露词遮义）</button>
+    </div>
+    <div class="edlegend">🟦 <b>点「🙈 遮住」</b> = 出题时变成色块，是你要回忆的答案（如 私家轿车）；<b>点「👁 显示」</b> = 出题时照常露出，作为提示（如 Auto）。类别只决定原文里的颜色，<b>不再决定遮不遮</b>。</div>
+    <div class="edlabel">② 题面预览 <em>保存后卡片就是这样；色块 = 被遮住</em></div>
+    <div class="edpreview" id="edPreview"></div>
+    <div class="edpvhint" id="edPvHint"></div>
+    <div class="edopts">
+      <label><input type="checkbox" id="edAsCard"> 把这条作为记忆点（加入检验）</label>
+      <span style="color:#9aa6b6;font-size:12px" id="edCardHint"></span>
+    </div>
+    <div class="edfoot">
+      <button class="btn primary" id="edSave">💾 保存并更新</button>
+      <button class="btn ghost" id="edRevert">↺ 恢复原始内容</button>
+      <button class="btn ghost" id="edCancel">取消</button>
+      <span class="spacer"></span>
+      <button class="editlink" id="edExport">⬇ 导出修改清单</button>
+      <button class="editlink" id="edClear" style="color:var(--red)">清空全部修正</button>
+    </div>
+    <div class="ednote">修改只保存在本机浏览器，<b>不影响原始 docx</b>，刷新后依然有效，导出的标注原文也会带上修改。点「导出修改清单」可把修正交给助手合并回数据、重新生成游戏。</div>
+  </div>
+</div>
+
+<!-- 「熟悉」条目列表 -->
+<div class="edmask hide" id="famMask">
+  <div class="edbox" role="dialog" aria-modal="true" aria-label="已熟悉的条目">
+    <div class="edhead">
+      <div><h3>★ 已熟悉 · 不再复习</h3><div class="edsub" id="famSub"></div></div>
+      <button class="edclose" id="famClose" title="关闭">×</button>
+    </div>
+    <div class="edlegend">这些条目已<b>永久移出所有复习队列</b>（「开始检验」和「只练待复习」都不会再出现）。连续 3 遍「记得」会自动进来，也可以在答题时直接点「★ 熟悉」。点「↩ 恢复」可把它放回复习，连记次数从 0 重新开始。</div>
+    <div class="famlist" id="famList"></div>
+    <div class="edfoot">
+      <button class="btn ghost" id="famRestoreAll">↩ 全部恢复复习</button>
+      <span class="spacer"></span>
+      <button class="btn primary" id="famDone">完成</button>
+    </div>
+  </div>
+</div>
+
+<script id="MEM_DATA" type="application/json">__MEMORY_DATA__</script>
+<script id="APP">
+(function(){
+"use strict";
+const DATA = JSON.parse(document.getElementById("MEM_DATA").textContent);
+const BLOCKS = DATA.blocks, CARDS = DATA.cards, META = DATA.meta;
+const GROUPS = DATA.groups || {};                 // head -> [bi,...] 一个词条组的所有段落
+const G2H = {};                                   // bi -> head（附属行映射到主词条）
+Object.keys(GROUPS).forEach(h=>GROUPS[h].forEach(k=>{G2H[k]=+h;}));
+const $ = id => document.getElementById(id);
+const LEGEND = {core:"核心词汇 / 词根", focus:"重点 / 引申 / 多义", extra:"补充标注"};
+const STORE_KEY = "memory_check_v1";
+
+/* ---------- 工具 ---------- */
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function units(s){let u=0;for(const ch of s)u+=ch.codePointAt(0)>127?2:1;return u;}
+function blankW(s){return Math.min(Math.max(units(s)*0.52,1.1),18).toFixed(2);}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function catsOf(b){return [...new Set(b.g.filter(x=>x[1]).map(x=>x[1]))];}
+function keysOf(b){return b.g.filter(x=>x[1]&&x[0].trim()).map(x=>x[0].trim());}
+function renderSegs(g,mode){
+  return g.map(([txt,cat])=>{
+    if(!cat) return esc(txt);
+    if(cat.indexOf("blank-")===0){
+      const c=cat.slice(6);
+      const w=c==="zh"?Math.min(Math.max(units(txt)*0.16,1.0),7).toFixed(2):blankW(txt);
+      return '<span class="blank blank-'+c+'" style="width:'+w+'em" title="'+(c==="zh"?"中文答案已遮住":"被遮住的记忆点")+'"></span>';
+    }
+    if(mode==="mask") return '<span class="blank blank-'+cat+'" style="width:'+blankW(txt)+'em" title="被遮住的记忆点"></span>';
+    return '<span class="mk mk-'+cat+'">'+esc(txt)+"</span>";
+  }).join("");
+}
+function textOf(b){return b.g.map(x=>x[0]).join("");}
+function headOf(bi){return G2H[bi]!==undefined?G2H[bi]:bi;}
+function groupOf(bi){return GROUPS[headOf(bi)]||[bi];}
+function stOf(bi){return S.status[headOf(bi)];}
+function groupHTML(bi){
+  return groupOf(bi).map((k,j)=>'<div class="ansline'+(j===0?" head":"")+'">'
+    +renderSegs(BLOCKS[k].g,"answer")+"</div>").join("");
+}
+/* ---------- v12：整组英文做题面、中文做答案 ---------- */
+/* 连续中文片段（汉字起头，允许跟随中文标点）；英文里的全角逗号不会被吞，整句英文保持完整 */
+const ZH_RUN=/[\u4e00-\u9fff][\u4e00-\u9fff，。、；：！？（）【】“”‘’…—·/／]*/g;
+const ZH_TAG=/^(观点句示例|教育类观点句示例|观点句应用|观点句构造|观点句构建|引用观点示例|观点句|例句结构|例句升级|例句应用|英文结构|英文表达|英文表述|听力例句|口语例句|写作例句|雅思加分例句\d*|例句\d*|例句|示例|含义|释义|意思|搭配|常用搭配|常见搭配|固定搭配|译文|表达|词根分析|词根|词源|引申义|背景|特点|说明|应用|语境|话题|注意|区分|辨析|对比|比较|定义|概念|主题|逻辑|义项|场景|考点|拓展|备注|提示|用法|语法|反义|近义|同义|派生|扩展|补充|口语应用|相关表达|常见|口语|写作|句子|变化过程|多义词逻辑|地上部分|地下根茎部分)$/;
+function rowsOfGroup(bi){return groupOf(bi).map(k=>BLOCKS[k].g.map(x=>[x[0],x[1]||null]));}
+function rowsText(rows){
+  return (rows||[]).map(r=>r.map(x=>x[0]).join("")).join(" ");
+}
+/* 题面：逐行保留完整英文与彩色标注词，连续中文（含中文标点）合并成一个遮罩 */
+function promptRows(rows){
+  const isHan=ch=>/[\u4e00-\u9fff]/.test(ch);
+  const isZp=ch=>'，。、；：！？（）【】“”‘’…—·/'.indexOf(ch)>=0;
+  return (rows||[]).map(r=>{
+    const chars=[];
+    r.forEach(([txt,cat])=>{for(const ch of String(txt||""))chars.push([ch,cat||null]);});
+    const out=[];let buf="",bufCat=null,zh=false;
+    const flush=()=>{if(buf){out.push([buf,zh?"blank-zh":bufCat]);buf="";}bufCat=null;};
+    for(let i=0;i<chars.length;i++){
+      const ch=chars[i][0],cat=chars[i][1];
+      if(zh){
+        if(isHan(ch)||isZp(ch)){buf+=ch;continue;}
+        flush();zh=false;
+      }else if(isHan(ch)||(isZp(ch)&&isHan(chars[i+1]?chars[i+1][0]:""))){
+        flush();zh=true;buf=ch;continue;
+      }
+      if(cat!==bufCat){flush();bufCat=cat;}
+      buf+=ch;
+    }
+    flush();
+    return '<div class="enline">'+renderSegs(out,"prompt")+"</div>";
+  }).join("");
+}
+/* 中文答案：整组里所有实质中文片段（过滤「例句 / 含义」这类提示词） */
+function zhRuns(t){
+  return (String(t||"").match(new RegExp(ZH_RUN.source,"g"))||[])
+    .map(x=>x.trim())
+    .filter(x=>x.replace(/[，。、；：！？（）【】“”‘’…—·\s]/g,"").length>=2
+      && !ZH_TAG.test(x.replace(/[，。、；：！？（）【】“”‘’…—·\s：:]/g,"")));
+}
+function zhAnswers(bi){
+  const out=[];
+  groupOf(bi).forEach(k=>zhRuns(textOf(BLOCKS[k])).forEach(x=>{if(out.indexOf(x)<0)out.push(x);}));
+  return out;
+}
+/* 揭晓：先给中文答案，再附完整彩色原文对照 */
+function answerHTML(bi){
+  const zh=zhAnswers(bi);
+  return '<div class="zhanswer"><div class="zhtitle">中文答案 · '
+    +(zh.length?zh.length+" 条":"凭句意自评")+"</div>"
+    +(zh.length?zh.map(x=>'<div class="zhans">'+esc(x)+"</div>").join("")
+      :'<div class="zhans empty">原文未给出中文释义 / 翻译，凭句意自评即可</div>')
+    +'</div><div class="ansrc"><div class="zhtitle">完整彩色原文对照</div>'+groupHTML(bi)+"</div>";
+}
+function groupColored(bi){return groupOf(bi).map(k=>coloredText(BLOCKS[k].g)).join(" ");}
+function catsOfGroup(bi){
+  const out=[];groupOf(bi).forEach(k=>catsOf(BLOCKS[k]).forEach(c=>{if(out.indexOf(c)<0)out.push(c);}));
+  return out;
+}
+/* 与 rebuild_cards.py 的 en_prompt 保持一致：从一行里抽取题面英文 */
+function enPromptJS(t){
+  t=t.replace(/`/g,"");let cut=t.length;
+  for(let i=0;i<t.length;i++){
+    if(/[\u4e00-\u9fff]/.test(t[i])||"：:；;，,。（(【[".indexOf(t[i])>=0){cut=i;break;}
+  }
+  const clean=x=>x.replace(/`/g,"").replace(/^[ .、\-–—·/]+|[ .、\-–—·/]+$/g,"").replace(/\s+/g," ").trim();
+  const head=clean(t.slice(0,cut));let cands=[];
+  if(head.length>=2&&/[A-Za-z]{2,}/.test(head))cands=[head];
+  else{
+    const STOP=new Set(["a","an","the","to","of","in","on","for","and","or","as","is","are","be","with","that","this","it","its","not","no","one","two","more","most","can","will","do","does","did","have","has","had","by","at","from","into","than","then","so","such","very","used","use","using","e","g","ie","eg","etc","adj","adv","v","n"]);
+    const re=/[A-Za-z][A-Za-z\-'’]*(?:\s+[A-Za-z][A-Za-z\-'’]*)*/g;let m;
+    while((m=re.exec(t))){const w=clean(m[0]);if(w.length<3||STOP.has(w.toLowerCase()))continue;if(cands.indexOf(w)<0)cands.push(w);}
+  }
+  const out=[];let total=0;
+  for(let w of cands){
+    if(w.length>70)w=w.slice(0,67).replace(/\s+\S*$/,"")+"…";
+    if(total+w.length>78)break;out.push(w);total+=w.length+3;if(out.length>=3)break;
+  }
+  return out;
+}
+/* 恢复原始内容 / 修正覆盖后，重建该 head 的英→中题型（整组题面 + 中文答案） */
+function rebuildQ(bi){
+  const b=BLOCKS[bi];if(!b)return;
+  if(b.q&&(b.q.type==="custom"||b.q.type==="sub"))return;
+  const rows=rowsOfGroup(bi);
+  const hasEn=rows.some(r=>/[A-Za-z]{2,}/.test(r.map(x=>x[0]).join("")));
+  b.q=hasEn
+    ?{type:"en2zh",rows:rows,pg:b.g.map(x=>[x[0],x[1]||null]),
+       hint:"读完整英文（彩色词是重点），回忆对应的中文释义与整句翻译。"
+         +(rows.length>1?"（同组共 "+rows.length+" 行，答案一并给出）":""),src:bi}
+    :{type:"recall",pg:null,hint:"这条知识点，你记得吗？（凭印象自评即可）",src:bi};
+}
+/* 旧存档里落在「附属行」上的进度，平滑迁移到所属 head，保证不错位 */
+function migrateState(){
+  const rank={no:3,ok:2,familiar:1};
+  ["status","streak","edits"].forEach(k=>{
+    const obj=S[k];if(!obj||typeof obj!=="object")return;
+    Object.keys(obj).forEach(key=>{
+      const bi=+key,h=G2H[key];if(h===undefined||h===bi)return;
+      if(k==="status"){
+        const a=obj[key],b=S.status[h];
+        if(!b||(rank[a]||0)>(rank[b]||0))S.status[h]=a;
+      }else if(k==="streak"){S.streak[h]=Math.max(+S.streak[h]||0,+obj[key]||0);}
+      else{if(!S.edits[h])S.edits[h]=obj[key];}
+      delete obj[key];
+    });
+  });
+  if(Array.isArray(S.queue)){
+    const seen={};
+    S.queue=S.queue.map(x=>+(G2H[x]!==undefined?G2H[x]:x))
+      .filter(x=>{if(seen[x]||CARDS.indexOf(x)<0)return false;seen[x]=1;return true;});
+    S.cursor=Math.min(S.cursor||0,S.queue.length);
+  }
+  if(Array.isArray(S.undo))S.undo.forEach(d=>{if(d&&d.bi!=null&&G2H[d.bi]!==undefined)d.bi=G2H[d.bi];});
+}
+
+/* ---------- 状态 ---------- */
+const FAM_GOAL=3;               // 连续「记得」几遍才算熟悉（防临时记忆）
+const S = {
+  status:{}, streak:{}, settings:{scope:"all",cat:"all",count:"20",order:"random",reviewAgain:true,sound:true,compact:true,voiceSrc:"auto"},
+  queue:[], cursor:0, revealed:false, combo:0, session:{ok:0,no:0,fam:0}, active:false, savedQueue:null, retryMode:false, undo:[], edits:{}
+};
+let navSeq=0;   // 导航序号：撤销时作废尚未执行的「自动跳下一张」
+let __updatedAt=0;
+const CAN_SYNC=(function(){try{return /^https?:$/.test(location.protocol);}catch(e){return false;}})(); // file:// 离线打开时不做服务端同步
+function statePayload(){
+  return JSON.stringify({
+    status:S.status,streak:S.streak,settings:S.settings,queue:S.queue,cursor:S.cursor,session:S.session,active:S.active,
+    retryMode:S.retryMode,undo:S.undo,edits:S.edits,updatedAt:__updatedAt
+  });
+}
+function save(){
+  try{__updatedAt=Date.now();localStorage.setItem(STORE_KEY,statePayload());}catch(e){}
+  try{schedulePush();}catch(e){}
+}
+function hydrateState(d){
+  if(!d||typeof d!=="object")return false;
+  if(d.status)S.status=d.status;
+  if(d.streak&&typeof d.streak==="object")S.streak=d.streak;
+  if(d.settings){
+    Object.assign(S.settings,d.settings);
+    if(d.settings.reviewAgain===undefined&&typeof d.settings.skip==="boolean")S.settings.reviewAgain=d.settings.skip;
+  }
+  if(Array.isArray(d.queue)&&d.queue.length){S.queue=d.queue;S.cursor=Math.min(d.cursor||0,d.queue.length);S.savedQueue=true;}
+  if(d.session)S.session=Object.assign({ok:0,no:0,fam:0},d.session);
+  if(typeof d.retryMode==="boolean")S.retryMode=d.retryMode;
+  if(Array.isArray(d.undo))S.undo=d.undo;
+  if(d.edits&&typeof d.edits==="object")S.edits=d.edits;
+  if(typeof d.updatedAt==="number")__updatedAt=d.updatedAt;
+  try{migrateState();}catch(e){}
+  S.active=false; // 回到首页，需点「继续上次」才进入游戏
+  return true;
+}
+function load(){
+  try{const raw=localStorage.getItem(STORE_KEY);if(!raw)return false;
+    return hydrateState(JSON.parse(raw));
+  }catch(e){return false;}
+}
+let hasSave=load();
+
+/* ---------- 本地后端同步：所有浏览器 / 账号共用 data/state.json ---------- */
+let __serverUp=false, __lastSynced=null, __pushTimer=null;
+function mergeStates(primary,secondary){
+  // primary 的值优先；secondary 只补充 primary 缺失的项，避免任何一方被覆盖丢失
+  const out=Object.assign({},primary);
+  ["status","edits","streak"].forEach(k=>{
+    const a=(primary&&primary[k])||{}, b=(secondary&&secondary[k])||{};
+    out[k]=Object.assign({},b,a);
+  });
+  out.updatedAt=Math.max((primary&&primary.updatedAt)||0,(secondary&&secondary.updatedAt)||0);
+  return out;
+}
+function pushState(){
+  if(!CAN_SYNC||!__serverUp)return;
+  let body="";try{body=statePayload();}catch(e){return;}
+  if(body===__lastSynced)return;
+  __lastSynced=body;
+  try{fetch("/api/state",{method:"POST",headers:{"Content-Type":"application/json"},body:body,keepalive:true}).catch(()=>{});}catch(e){}
+}
+function schedulePush(){if(!CAN_SYNC)return;clearTimeout(__pushTimer);__pushTimer=setTimeout(pushState,350);}
+function refreshAfterSync(){
+  try{applyEdits();}catch(e){}
+  try{buildDoc();}catch(e){}
+  try{refreshStart();}catch(e){}
+  try{updateDocStats();}catch(e){}
+  try{syncSettingsUI();}catch(e){}
+  try{syncUndoUI();}catch(e){}
+  try{const can=hasSave&&S.savedQueue&&S.queue.length>0&&S.cursor<S.queue.length;$("btnContinue").classList.toggle("hide",!can);}catch(e){}
+}
+async function pullServer(){
+  if(!CAN_SYNC)return;
+  try{
+    const r=await fetch("/api/state",{cache:"no-store"});
+    if(r.ok){
+      const d=await r.json();
+      if(d&&d.status&&Object.keys(d.status).length>0){
+        __serverUp=true;
+        if(__updatedAt&&d.updatedAt&&d.updatedAt===__updatedAt){return;}
+        if(!S.active){
+          let local=null;
+          try{const raw=localStorage.getItem(STORE_KEY);if(raw)local=JSON.parse(raw);}catch(e){}
+          const localNewer=!!(local&&local.status&&((local.updatedAt||0)>(d.updatedAt||0)));
+          const merged=mergeStates(localNewer?local:d, localNewer?d:local);
+          hydrateState(merged);
+          try{localStorage.setItem(STORE_KEY,statePayload());}catch(e){}
+          hasSave=true;
+          refreshAfterSync();
+          __lastSynced=null;pushState(); // 把合并结果写回后端（含较新的本地数据）
+        }
+        return;
+      }
+    }
+    __serverUp=true;
+    try{if(S.savedQueue&&S.queue.length){__lastSynced=null;pushState();}}catch(e){}
+  }catch(e){__serverUp=false;}
+}
+
+/* ---------- 手动修正：题型重建 / 覆盖层 ---------- */
+function findSplitJS(s){
+  const cands=[];
+  ["：",":"].forEach(sep=>{const i=s.indexOf(sep);if(i>0&&i<s.length-1)cands.push([i+sep.length,s.slice(0,i)]);});
+  ["（","("].forEach(sep=>{const i=s.indexOf(sep);if(i>0&&i<s.length-1)cands.push([i,s.slice(0,i)]);});
+  cands.sort((a,b)=>a[0]-b[0]);
+  for(const c of cands)if(/[A-Za-z]/.test(c[1]))return c[0];
+  return null;
+}
+/* 与生成数据时的 Python 版 make_prompt 保持一致 */
+function makePromptJS(g){
+  const full=g.map(x=>x[0]).join("");
+  const black=g.filter(x=>!x[1]).map(x=>x[0]).join("");
+  const first=g.find(x=>x[1]);const cat=first?first[1]:"core";
+  if(black.trim().length>=8)return {type:"blank",pg:g.map(x=>[x[0],x[1]?("blank-"+x[1]):null])};
+  const pos=findSplitJS(full);
+  if(pos!==null)return {type:"meaning",pg:[[full.slice(0,pos),cat],[full.slice(pos),"blank-"+cat]]};
+  return {type:"recall",pg:null};
+}
+function applyEdits(){
+  Object.keys(S.edits).forEach(k=>{
+    const bi=+k,e=S.edits[k],b=BLOCKS[bi];
+    if(!b||!e||!Array.isArray(e.g))return;
+    b.g=e.g.map(x=>[String(x[0]),x[1]||null]);
+    if(headOf(bi)!==bi)b.q={type:"sub",src:headOf(bi)};   // 附属行的题型恒为 sub
+    else if(e.q&&e.q.type==="custom")b.q=e.q;
+    else if(e.q&&e.q.type==="en2zh"&&Array.isArray(e.q.rows))b.q=e.q;
+    else rebuildQ(bi);
+    b.y=e.asCard?"card":"note";
+    if(headOf(bi)===bi){                       // 附属行不单独增删记忆点
+      const at=CARDS.indexOf(bi);
+      if(e.asCard&&at<0)CARDS.push(bi);
+      if(!e.asCard&&at>=0)CARDS.splice(at,1);
+    }
+  });
+  // 修正过内容后，同步所属 head 的整组题面（所见即所得）
+  Object.keys(S.edits).forEach(k=>{
+    const h=headOf(+k),b=BLOCKS[h];
+    if(b&&b.q&&b.q.type==="en2zh"){
+      b.q.rows=rowsOfGroup(h);
+      b.q.pg=b.g.map(x=>[x[0],x[1]||null]);
+    }
+  });
+}
+applyEdits();
+
+/* ---------- 条目编辑器 ---------- */
+let editBi=null,editOpen=false,editRows=[];
+const CAT_OPTS=[["","普通文字"],["core","核心词汇/词根"],["focus","重点/多义"],["extra","补充标注"]];
+const CAT_COLOR={"":"#9aa6b6",core:"#3f6fbf",focus:"#c00000",extra:"#5a9b38"};
+function editorContext(bi){
+  const out=[];
+  for(let i=Math.max(0,bi-2);i<=Math.min(BLOCKS.length-1,bi+2);i++){
+    const b=BLOCKS[i];
+    if(b.y==="part"||b.y==="topic"||b.y==="section")continue;
+    const t=textOf(b);if(!t.trim())continue;
+    out.push(i===bi?'<span class="cur"><b>▶ 当前：</b>'+esc(t)+"</span>":esc(t));
+  }
+  return out.join("<br>")||"（附近没有其它条目）";
+}
+function collectEditRows(){
+  const merged=[];
+  editRows.forEach(r=>{
+    const t=r[0],c=r[1]||null,h=!!r[2];
+    if(!t)return;
+    const last=merged[merged.length-1];
+    if(last&&last[1]===c&&last[2]===h)last[0]+=t;
+    else merged.push([t,c,h]);
+  });
+  return merged.length?merged:[["",null,false]];
+}
+/* 由用户显式指定的「遮住」生成题面，不再靠启发式猜 */
+function promptFromEdit(g,origQ){
+  if(!g.some(x=>x[2])){
+    if(origQ&&origQ.type==="en2zh")return origQ;   // 没改遮住设置，保持英→中
+    return {type:"recall",pg:null,hint:""};
+  }
+  const pg=g.map(x=>[x[0],x[2]?("blank-"+(x[1]||"core")):null]);
+  const shown=g.filter(x=>!x[2]).map(x=>x[0]).join("");
+  const hidden=g.filter(x=>x[2]).map(x=>x[0]).join("");
+  const hint=/[A-Za-z]{2,}/.test(shown)&&/[\u4e00-\u9fff]/.test(hidden)
+    ? "这个词 / 词根是什么意思？回忆被遮住的中文释义。"
+    : "回忆一下，被遮住的内容是什么？";
+  return {type:"custom",pg:pg,hint:hint};
+}
+function updateEditPreview(){
+  const g=collectEditRows(),q=promptFromEdit(g,editBi!=null?BLOCKS[editBi].q:null);
+  const html=q.type==="recall"?renderSegs(g.map(x=>[x[0],x[1]]),"answer")
+    :(q.type==="en2zh"?(q.rows?promptRows(q.rows):renderSegs(q.pg,"prompt"))
+       +'<span class="zhmask">中文答案已遮住 · 揭晓显示中文释义与翻译</span>'
+      :renderSegs(q.pg,"prompt"));
+  $("edPreview").innerHTML=html||'<span style="color:#9aa6b6">（空）</span>';
+  const n=g.filter(x=>x[2]).length;
+  $("edPvHint").textContent=q.type==="recall"
+    ? "⚠ 目前没有遮住任何内容：这张卡会整条显示、让你凭印象自评。把要考的那块点成「遮住」即可。"
+    :(q.type==="en2zh"
+      ? "✓ 英→中出题：题面保留整组完整英文与彩色词，中文自动遮住；揭晓先给中文答案。改上面各行即可同步题面。"
+      : "✓ 已遮住 "+n+" 块，出题时显示 "+(g.length-n)+" 块提示文字；点「揭晓答案」后才显示完整彩色原文。");
+}
+function renderEditRows(){
+  $("edRows").innerHTML=editRows.map((r,i)=>
+    '<div class="edrow" data-i="'+i+'">'
+    +'<span class="dot" style="background:'+(CAT_COLOR[r[1]||""]||"#9aa6b6")+'"></span>'
+    +'<input class="ed-txt" data-i="'+i+'" value="'+esc(r[0])+'">'
+    +'<select class="ed-cat" data-i="'+i+'">'
+    +CAT_OPTS.map(o=>'<option value="'+o[0]+'"'+(o[0]===(r[1]||"")?" selected":"")+">"+o[1]+"</option>").join("")
+    +'</select><button class="ed-eye'+(r[2]?" on":"")+'" data-i="'+i+'" title="切换：出题时显示还是遮住">'+(r[2]?"🙈 遮住":"👁 显示")+'</button>'
+    +'<button class="ed-del" data-i="'+i+'" title="删除这个片段">✕</button></div>').join("");
+  updateEditPreview();
+}
+function openEditor(bi){
+  if(bi==null||!BLOCKS[bi])return;
+  const b=BLOCKS[bi];
+  editBi=bi;editOpen=true;
+  const e=S.edits[bi],q=b.q||{};
+  let initHide=null;
+  if(e&&e.q&&e.q.type==="custom"&&Array.isArray(e.q.pg)&&e.q.pg.length===b.g.length)
+    initHide=e.q.pg.map(x=>String(x[1]||"").indexOf("blank-")===0);
+  editRows=b.g.map((x,i)=>[x[0],x[1]||"",initHide?initHide[i]
+    :(q.type==="en2zh"?/[一-鿿]/.test(x[0])&&!/[A-Za-z]/.test(x[0])
+      :(q.type==="recall"?false:!!x[1]))]);
+  if(!editRows.length)editRows=[["",null,false]];
+  $("edSub").textContent=(b.p===1?"第一部分":"第二部分")+" · "+(b.t||"")+(b.s?" › "+b.s:"")+" · 原文第 "+(bi+1)+" 段";
+  $("edCtx").innerHTML=editorContext(bi);
+  $("edAsCard").checked=(b.y==="card");
+  $("edCardHint").textContent=b.y==="card"?"取消勾选可把它移出记忆点（本轮仍显示一次）":"勾选后这条会加入检验队列，用于补漏";
+  renderEditRows();
+  $("editMask").classList.remove("hide");
+  navSeq++;                          // 作废排队中的自动跳下一张
+  if(S.active&&cardBi!=null){const at=S.queue.indexOf(cardBi);if(at>=0)S.cursor=at;}
+  FX.play("tick");
+}
+function closeEditor(){editOpen=false;editBi=null;$("editMask").classList.add("hide");}
+function refreshAfterEdit(){
+  save();buildDoc();refreshStart();updateDocStats();
+  const was=S.revealed;
+  if(S.active&&cardBi!=null)showCard(was);
+}
+/* 一键把「Auto 私家轿车。」拆成 显示 Auto / 遮住 私家轿车。 */
+function splitEditRows(){
+  const full=editRows.map(r=>r[0]).join("");
+  if(!full.trim()){toast("这块还是空的，先填点内容","no");return;}
+  const firstCn=full.search(/[\u4e00-\u9fff]/);
+  let cut=-1;
+  if(firstCn>0)cut=firstCn;
+  else{const sp=full.lastIndexOf(" ");if(sp>0)cut=sp+1;}
+  if(cut<=0||cut>=full.length){toast("没找到能拆开的位置，请手动拆成两块","no");return;}
+  const head=full.slice(0,cut),tail=full.slice(cut);
+  const cat=(editRows.find(r=>r[1])||[])[1]||"core";
+  editRows=[[head,null,false],[tail,cat,true]];
+  renderEditRows();
+  toast("✂ 已拆成：显示「"+head.trim()+"」· 遮住「"+tail.trim()+"」","ok");
+}
+function saveEdit(){
+  if(editBi==null)return;
+  const bi=editBi,b=BLOCKS[bi],g=collectEditRows(),asCard=$("edAsCard").checked;
+  const prev=S.edits[bi];
+  const origG=prev?prev.origG:b.g.map(x=>[x[0],x[1]||null]);
+  const origY=prev?prev.origY:b.y;
+  const q=promptFromEdit(g,b.q);
+  S.edits[bi]={g:g,q:q,asCard:asCard,origG:origG,origY:origY,at:prev?prev.at:Date.now(),updatedAt:Date.now()};
+  applyEdits();closeEditor();refreshAfterEdit();
+  FX.play("ok",1);toast("✎ 已保存修正 · 卡片与原文已更新","ok");
+}
+function restoreOne(bi,e){
+  const b=BLOCKS[bi];if(!b)return;
+  b.g=e.origG.map(x=>[x[0],x[1]||null]);b.y=e.origY;
+  if(headOf(bi)!==bi)b.q={type:"sub",src:headOf(bi)};else rebuildQ(bi);
+  if(headOf(bi)===bi){
+    const at=CARDS.indexOf(bi);
+    if(e.origY==="card"&&at<0)CARDS.push(bi);
+    if(e.origY!=="card"&&at>=0)CARDS.splice(at,1);
+  }
+}
+function revertEdit(){
+  if(editBi==null)return;
+  const bi=editBi,e=S.edits[bi];
+  if(e){delete S.edits[bi];restoreOne(bi,e);applyEdits();}
+  closeEditor();refreshAfterEdit();toast("↺ 已恢复本条原始内容","ok");
+}
+function clearAllEdits(){
+  const keys=Object.keys(S.edits);
+  if(!keys.length){toast("还没有任何修正","no");return;}
+  if(!confirm("确定清空全部 "+keys.length+" 条修正吗？这些修改将丢失（原始 docx 不受影响）。"))return;
+  keys.forEach(k=>{const bi=+k;restoreOne(bi,S.edits[bi]);delete S.edits[bi];});
+  applyEdits();closeEditor();refreshAfterEdit();toast("已清空 "+keys.length+" 条修正","ok");
+}
+function exportEdits(){
+  const keys=Object.keys(S.edits);
+  if(!keys.length){toast("还没有任何修正可导出","no");return;}
+  const list=keys.map(k=>{
+    const bi=+k,e=S.edits[bi],b=BLOCKS[bi];
+    return {bi:bi,part:b.p,topic:b.t,section:b.s,
+      original:e.origG.map(x=>x[0]).join(""),edited:e.g.map(x=>x[0]).join(""),
+      asCard:e.asCard,origType:e.origY,
+      segments:e.g.map(x=>({text:x[0],cat:x[1]||null,hide:!!x[2]})),prompt:e.q,
+      at:new Date(e.at).toLocaleString("zh-CN")};
+  }).sort((a,b)=>a.bi-b.bi);
+  const payload={source:META.source,exportedAt:new Date().toLocaleString("zh-CN"),count:list.length,edits:list};
+  const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json;charset=utf-8"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);
+  const d=new Date(),ds=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+  a.download="记忆检验_修改清单_"+ds+".json";
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+  toast("已导出 "+list.length+" 条修正清单","ok");
+}
+
+/* ---------- 音效（Web Audio 合成，无需外部文件） ---------- */
+const FX={
+  ctx:null,
+  init(){if(!this.ctx){try{this.ctx=new (window.AudioContext||window.webkitAudioContext)();}catch(e){return;}}
+    if(this.ctx.state==="suspended")this.ctx.resume();},
+  tone(f,t0,dur,type,vol){
+    if(!this.ctx)return;
+    const c=this.ctx, o=c.createOscillator(), g=c.createGain();
+    o.type=type||"sine";o.frequency.setValueAtTime(f,t0);
+    g.gain.setValueAtTime(0.0001,t0);
+    g.gain.exponentialRampToValueAtTime(vol||0.12,t0+0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+    o.connect(g);g.connect(c.destination);o.start(t0);o.stop(t0+dur+0.02);
+  },
+  /* 三种判断音效：play() 播放 / test() 依次演示，共用同一套音色 */
+  chime(name,t,combo){
+    if(name==="ok"){
+      this.tone(1760,t,0.045,"sine",0.10);             // 按下瞬间的高频「嘀」，小喇叭也听得见
+      [523.25,659.25,783.99,1046.5].forEach((f,i)=>{    // 明亮上行四音：记得
+        const s=t+0.02+i*0.085;
+        this.tone(f,s,0.22,"triangle",0.15);
+        this.tone(f/2,s,0.18,"sine",0.055);
+      });
+      if(combo>=3)this.tone(1318.5,t+0.36,0.22,"sine",0.075);
+      if(combo>=6)this.tone(1568,t+0.44,0.26,"sine",0.06);
+    }else if(name==="no"){
+      this.tone(880,t,0.05,"sine",0.10);               // 按下瞬间（比「记得」低，可区分）
+      [392,294].forEach((f,i)=>{                        // 中频下行两音：不记得（原 330/247 太低沉几乎听不见）
+        const s=t+0.02+i*0.14;
+        this.tone(f,s,0.24,"triangle",0.15);
+        this.tone(f/2,s,0.20,"sine",0.06);
+      });
+      this.tone(220,t+0.02,0.08,"square",0.045);       // 短促打击感
+    }else if(name==="reveal"){
+      this.tone(1568,t,0.045,"sine",0.085);
+      this.tone(680,t+0.02,0.09,"triangle",0.11);
+      this.tone(980,t+0.06,0.11,"sine",0.075);
+    }
+  },
+  play(name,combo){
+    if(!S.settings.sound)return;
+    this.init();if(!this.ctx)return;
+    const t=this.ctx.currentTime;
+    if(name==="ok"||name==="no"||name==="reveal"){this.chime(name,t,combo||0);return;}
+    if(name==="tick"){
+      this.tone(880,t,0.045,"sine",0.045);
+    }else if(name==="undo"){
+      this.tone(660,t,0.09,"sine",0.07);this.tone(440,t+0.075,0.15,"sine",0.055);
+    }else if(name==="complete"){
+      [523.25,659.25,783.99,1046.5,783.99,1046.5].forEach((f,i)=>this.tone(f,t+i*0.13,0.32,"triangle",0.085));
+    }
+  },
+  state(){
+    if(!(window.AudioContext||window.webkitAudioContext))return "浏览器不支持 Web Audio";
+    if(!this.ctx)return "尚未初始化（点一下页面即可解锁）";
+    if(this.ctx.state==="suspended")return "被浏览器挂起（标签页静音或等待交互）";
+    return this.ctx.state==="running"?"正常（running）":"未知（"+this.ctx.state+"）";
+  },
+  test(){
+    if(!S.settings.sound){S.settings.sound=true;syncSettingsUI();save();}
+    this.init();
+    if(!this.ctx)return "⚠ 浏览器不支持 Web Audio，请改用 Chrome / Safari 打开";
+    const suspended=this.ctx.state==="suspended";
+    if(suspended){try{this.ctx.resume();}catch(e){}}
+    const t=this.ctx.currentTime+0.05;
+    // 依次演示三个判断按钮的音效，方便单独确认「记得 / 不记得」有没有声音
+    this.chime("ok",t,1);            // 0.00s 记得
+    this.chime("no",t+0.75,0);       // 0.75s 不记得
+    this.chime("reveal",t+1.35,0);   // 1.35s 揭晓
+    this.tone(1046.5,t+1.55,0.30,"triangle",0.13);
+    return suspended?"⚠ 音频曾被挂起，已尝试恢复 · 请再点一次试听确认"
+      :"🔈 试听：记得 ♪ → 不记得 ♪ → 揭晓 ♪ · 音效状态："+this.state();
+  }
+};
+
+/* ---------- 单词发音 · 美式女声 ---------- */
+const STOP=new Set("a an the of and or is are was were be been to in on at for with as by from that this it its their they them he she we you i not no but if so do does did have has had can could will would should may might more most some any all one two three which who what when where how than then also into onto over under about used use using very such often only other another same both each few syn ant abbr etc eg ie".split(" "));
+function extractWords(txt){
+  const out=[],seen=new Set();
+  const ms=(String(txt||"").replace(/[`*_<>]/g," ").match(/[A-Za-z][A-Za-z'’]*(?:-[A-Za-z]+)*/g)||[]);
+  for(let w of ms){
+    w=w.replace(/^[-']+|[-']+$/g,"");
+    if(w.length<3)continue;
+    const k=w.toLowerCase();
+    if(STOP.has(k)||seen.has(k))continue;
+    seen.add(k);out.push(w);
+    if(out.length>=4)break;
+  }
+  return out;
+}
+function visibleSegs(segs){
+  return segs.filter(x=>!x[1]||x[1].indexOf("blank-")!==0).map(x=>x[0]).join(" ");
+}
+function coloredText(g){
+  return g.filter(x=>x[1]&&x[1].indexOf("blank-")!==0).map(x=>x[0]).join(" ");
+}
+function updateWordBar(bi,revealed){
+  const bar=$("wordBar");
+  if(S.settings.voiceSrc==="off"){bar.innerHTML="";return;}
+  const b=BLOCKS[bi],q=b.q||{type:"blank",pg:null};
+  let words=[];
+  if(revealed) words=extractWords(groupColored(bi));
+  else if(q.type==="en2zh"){
+    // 彩色词优先（题面里重点标出的词），再补整句里的其它英文词
+    const rows=q.rows||[];
+    const colored=rows.reduce((a,r)=>a.concat(r.filter(x=>x[1]&&String(x[1]).indexOf("blank-")!==0).map(x=>x[0])),[]);
+    words=extractWords((colored.join(" ")+" "+(rows.length?rowsText(rows):(q.pg||[]).map(x=>x[0]).join(" "))));
+  }
+  else if(q.type==="meaning"||q.type==="recall"||q.type==="custom")
+    words=extractWords(visibleSegs(q.type==="recall"?b.g:(q.pg||b.g)));
+  if(!words.length){bar.innerHTML="";return;}
+  bar.innerHTML='<span class="wlabel">🔤 点单词听美式女音</span>'+
+    words.map(w=>'<button class="wordchip" data-w="'+esc(w)+'">🔊 '+esc(w)+"</button>").join("");
+}
+const Speech={
+  audio:null,voices:[],timer:null,
+  initVoices(){
+    if(!("speechSynthesis" in window))return;
+    const load=()=>{try{this.voices=window.speechSynthesis.getVoices()||[];}catch(e){}};
+    load();
+    try{window.speechSynthesis.addEventListener("voiceschanged",load);}catch(e){}
+  },
+  pick(){
+    const vs=this.voices||[];
+    const FEMALE=["samantha","victoria","karen","zira","google us english","female","alice","allison","ava","susan","serena","moira","tessa","fiona","aria","jenny","catherine"];
+    const MALE=/daniel|alex|david|mark|tom|fred|george|male/i;
+    let v=vs.find(x=>/^en[-_]US/i.test(x.lang)&&FEMALE.some(f=>x.name.toLowerCase().indexOf(f)>=0));
+    if(!v)v=vs.find(x=>/^en[-_]US/i.test(x.lang)&&!MALE.test(x.name));
+    if(!v)v=vs.find(x=>/^en[-_]US/i.test(x.lang));
+    if(!v)v=vs.find(x=>/^en/i.test(x.lang));
+    return v||null;
+  },
+  stop(){
+    try{if(this.audio){this.audio.pause();this.audio=null;}}catch(e){}
+    try{if("speechSynthesis" in window)window.speechSynthesis.cancel();}catch(e){}
+    if(this.timer){clearTimeout(this.timer);this.timer=null;}
+  },
+  local(word){
+    if(!("speechSynthesis" in window)||!window.SpeechSynthesisUtterance){
+      toast("当前浏览器不支持语音合成，可改用在线美音","no");return;
+    }
+    if(!this.voices.length)this.initVoices();
+    try{
+      window.speechSynthesis.cancel();
+      const u=new window.SpeechSynthesisUtterance(word);
+      const v=this.pick();
+      if(v){u.voice=v;u.lang=v.lang;}else u.lang="en-US";
+      u.rate=0.86;u.pitch=1.06;u.volume=1;
+      window.speechSynthesis.speak(u);
+    }catch(e){toast("系统语音不可用，可改用在线美音","no");}
+  },
+  speak(word){
+    if(S.settings.voiceSrc==="off")return;
+    this.stop();
+    const src=S.settings.voiceSrc;
+    const onlineOK=(src==="auto"||src==="online")&&navigator.onLine!==false;
+    if(!onlineOK){this.local(word);return;}
+    let settled=false;
+    const fallback=()=>{
+      if(settled)return;settled=true;
+      if(src==="online"){toast("在线发音不可用，可在设置里改用系统语音","no");return;}
+      this.local(word);
+    };
+    try{
+      const a=new Audio("https://dict.youdao.com/dictvoice?audio="+encodeURIComponent(word)+"&type=2");
+      this.audio=a;
+      a.addEventListener("error",fallback);
+      const p=a.play();
+      if(p&&typeof p.then==="function")p.then(()=>{settled=true;}).catch(fallback);
+      this.timer=setTimeout(()=>{if(!settled){try{a.pause();}catch(e){}fallback();}},1800);
+    }catch(e){fallback();}
+  }
+};
+
+/* ---------- 原文视图 ---------- */
+let docBuilt=false;
+function buildDoc(){
+  const box=$("docBody");
+  const compact=S.settings.compact;
+  let h="",lastPart=null,lastTopic=null,lastSec=null;
+  for(let i=0;i<BLOCKS.length;i++){
+    const b=BLOCKS[i], y=b.y;
+    if(compact && (y==="note"||y==="section"))continue;
+    if(y==="part"){
+      if(lastPart!==b.p){h+='<div class="doc-part">'+esc(textOf(b))+"</div>";lastPart=b.p;lastTopic=null;lastSec=null;}
+      continue;
+    }
+    if(y==="topic"){
+      if(b.t!==lastTopic){h+='<div class="doc-topic">'+esc(textOf(b))+"</div>";lastTopic=b.t;lastSec=null;}
+      continue;
+    }
+    if(y==="section"){
+      if(b.s!==lastSec){h+='<div class="doc-sec">'+esc(textOf(b))+"</div>";lastSec=b.s;}
+      continue;
+    }
+    if(b.p!==lastPart){lastPart=b.p;lastTopic=null;lastSec=null;}
+    if(b.t!==lastTopic){h+='<div class="doc-topic">'+esc(b.t)+"</div>";lastTopic=b.t;lastSec=null;}
+    if(!compact && b.s && b.s!==lastSec){h+='<div class="doc-sec">'+esc(b.s)+"</div>";lastSec=b.s;}
+    const isCard=(y==="card");
+    h+='<div class="'+(isCard?"doc-item":"doc-note")+'" data-b="'+i+'">'
+      +(isCard?'<span class="tag-no">⚠ 待复习</span>':'')
+      +(isCard?'<span class="tag-fam">★ 熟悉</span>':'')
+      +renderSegs(b.g,"answer")
+      +'<button class="doc-edit" data-b="'+i+'" title="编辑这条内容 / 补成记忆点">✎</button></div>';
+  }
+  box.innerHTML=h||'<div class="empty">没有可显示的内容</div>';
+  // 应用已有状态
+  Object.keys(S.status).forEach(k=>applyState(+k,false));
+  docBuilt=true;
+  updateDocStats();
+}
+let stateStamp=0;
+function applyState(bi,animate){
+  const head=headOf(bi),st=S.status[head],stamp=String(++stateStamp);
+  groupOf(head).forEach(k=>{
+    const el=$("docBody").querySelector('[data-b="'+k+'"]');
+    if(!el)return;
+    if(el.setAttribute)el.setAttribute("data-stamp",stamp);
+    el.classList.remove("is-ok","is-no","is-familiar","anim-remove");
+    if(st==="no"){el.classList.add("is-no");}
+    else if(st==="ok"||st==="familiar"){
+      if(st==="familiar")el.classList.add("is-familiar");
+      if(animate){el.classList.add("anim-remove");setTimeout(()=>{
+        if(el.getAttribute&&el.getAttribute("data-stamp")!==stamp)return;
+        el.classList.add("is-ok");el.classList.remove("anim-remove");
+      },330);}
+      else el.classList.add("is-ok");
+    }
+  });
+}
+function updateDocStats(){
+  let ok=0,no=0,fam=0;
+  Object.values(S.status).forEach(v=>{if(v==="ok")ok++;else if(v==="no")no++;else if(v==="familiar")fam++;});
+  const ec=Object.keys(S.edits).length;
+  $("docStats").textContent="已删除 "+ok+" 条 · 待复习 "+no+" 条 · ★ 熟悉 "+fam+" 条 · 共 "+CARDS.length+" 个记忆点"+(ec?" · ✎ 已修正 "+ec+" 条":"");
+  $("stOk").textContent=ok;$("stNo").textContent=no;$("stFam").textContent=fam;$("stAll").textContent=CARDS.length;
+}
+
+/* ---------- 匹配 / 队列 ---------- */
+function basicMatch(bi){
+  const b=BLOCKS[bi],s=S.settings;
+  if(s.scope==="p1"&&b.p!==1)return false;
+  if(s.scope==="p2"&&b.p!==2)return false;
+  if(s.scope.indexOf("t:")===0&&b.t!==s.scope.slice(2))return false;
+  if(s.cat!=="all"&&!catsOf(b).includes(s.cat))return false;
+  return true;
+}
+function isFam(bi){return S.status[bi]==="familiar";}
+function needsReview(bi){
+  const st=S.status[bi];
+  if(st==="familiar")return false;                                            // 熟悉：永久退出所有复习队列
+  if(st==="no")return true;                                                 // 待复习，一直要考
+  if(st==="ok")return S.settings.reviewAgain && (S.streak[bi]||0)<FAM_GOAL;  // 连记未满 3 遍＝临时记忆，还会再考
+  return true;                                                              // 没作答过
+}
+function buildQueue(mode){
+  let q;
+  if(mode==="retry") q=CARDS.filter(bi=>basicMatch(bi)&&!isFam(bi)&&S.status[bi]!=null&&needsReview(bi));
+  else q=CARDS.filter(bi=>basicMatch(bi)&&!isFam(bi)&&needsReview(bi));
+  q=q.slice();
+  if(S.settings.order==="random")shuffle(q);else q.sort((a,b)=>a-b);
+  if(S.settings.count!=="all")q=q.slice(0,parseInt(S.settings.count,10));
+  return q;
+}
+function countMatch(){
+  let n=CARDS.filter(bi=>basicMatch(bi)&&!isFam(bi)&&needsReview(bi)).length;
+  if(S.settings.count!=="all")n=Math.min(n,parseInt(S.settings.count,10));
+  return n;
+}
+
+/* ---------- 视图切换 ---------- */
+function view(name){
+  ["viewStart","viewPlay","viewDone"].forEach(id=>$(id).classList.toggle("hide",id!==name));
+}
+function syncSettingsUI(){
+  $("setScope").value=S.settings.scope;$("setCat").value=S.settings.cat;
+  $("setCount").value=S.settings.count;$("setOrder").value=S.settings.order;
+  $("setSkip").checked=S.settings.reviewAgain;$("setSound").checked=S.settings.sound;
+  $("setCompact").checked=S.settings.compact;
+  $("soundBtn").classList.toggle("on",S.settings.sound);
+  $("soundBtn").textContent=S.settings.sound?"🔊 音效":"🔇 静音";
+  $("setVoiceSrc").value=S.settings.voiceSrc;
+  const voiceOn=S.settings.voiceSrc!=="off";
+  $("voiceBtn").classList.toggle("on",voiceOn);
+  $("voiceBtn").textContent=voiceOn?"🔤 发音":"🔇 无发音";
+  $("btnCompact").classList.toggle("on",S.settings.compact);
+  document.body.classList.toggle("compact-doc",S.settings.compact);
+}
+function readSettings(){
+  S.settings.scope=$("setScope").value;S.settings.cat=$("setCat").value;
+  S.settings.count=$("setCount").value;S.settings.order=$("setOrder").value;
+  S.settings.reviewAgain=$("setSkip").checked;S.settings.sound=$("setSound").checked;
+  S.settings.compact=$("setCompact").checked;S.settings.voiceSrc=$("setVoiceSrc").value;
+  syncSettingsUI();save();refreshStart();
+}
+function refreshStart(){
+  const n=countMatch();
+  $("matchCount").textContent=n;
+  $("matchHint").textContent=n===0?"（换个范围，或到「★ 熟悉」里恢复几条）":"";
+  $("btnStart").disabled=(n===0);
+  $("legendTotal").textContent=CARDS.length;
+  const canContinue=hasSave&&S.savedQueue&&S.queue.length>0&&S.cursor<S.queue.length;
+  $("btnContinue").classList.toggle("hide",!canContinue);
+  $("btnRetry").classList.toggle("hide",!CARDS.some(bi=>!isFam(bi)&&S.status[bi]!=null&&needsReview(bi)));
+}
+
+/* ---------- 游戏流程 ---------- */
+function startGame(mode){
+  FX.init();FX.play("tick");sfxOffHinted=false;
+  if(mode==="retry")S.retryMode=true;
+  else if(mode==="new")S.retryMode=false;
+  if(mode==="continue"){
+    if(!S.queue.length){startGame("new");return;}
+    S.active=true;
+  }else{
+    S.undo=[];                     // 新开一轮 / 重练：撤销栈清空
+    S.queue=buildQueue(mode);
+    if(!S.queue.length){toast("没有可检验的条目，换个范围试试","no");return;}
+    S.cursor=0;S.session={ok:0,no:0,fam:0};S.combo=0;S.active=true;
+  }
+  // 精简模式变化时重建原文视图
+  if(!docBuilt||S.settings.compact!==lastCompact)buildDoc();
+  lastCompact=S.settings.compact;
+  view("viewPlay");showCard();save();
+}
+let lastCompact=null;
+function showCard(keepRevealed){
+  if(S.cursor>=S.queue.length){finish();return;}
+  const bi=S.queue[S.cursor],b=BLOCKS[bi];
+  const cats=catsOfGroup(bi),main=cats[0]||"core";
+  const badge=$("cardBadge");badge.className="badge "+main;badge.textContent=cats.map(c=>LEGEND[c]).join(" · ");
+  $("cardCtx").textContent=(b.p===1?"第一部分":"第二部分")+" · "+b.t+(b.s?" › "+b.s:"");
+  const box=$("cardBox");
+  box.style.setProperty("--accent",main==="focus"?"var(--red)":main==="extra"?"var(--green)":"var(--blue)");
+
+  const q=b.q||{type:"blank",pg:null};
+  const prefix=(S.retryMode&&S.status[bi]==="no")?"⚠ 上次没记住，再试一次 · ":"";
+  if(q.type==="recall"){
+    // 纯说明句：没有问答结构，直接展示整组原文凭印象自评
+    S.revealed=true;
+    box.className="card answered";
+    $("cardBody").innerHTML=groupHTML(bi);
+    $("qHintText").textContent=prefix+"这条知识点，你记得吗？（凭印象自评即可）";
+    $("btnReveal").classList.add("hide");$("btnOk").classList.remove("hide");$("btnNo").classList.remove("hide");
+  }else{
+    const kr=!!keepRevealed;
+    S.revealed=kr;
+    box.className=kr?"card answered":"card";
+    if(q.type==="en2zh"){
+      const rows=q.rows||rowsOfGroup(bi),n=zhAnswers(bi).length;
+      $("cardBody").innerHTML=kr?answerHTML(bi)
+        :promptRows(rows)
+         +'<div class="zhmask">中文答案已遮住'+(n?" · 共 "+n+" 条中文释义 / 翻译":"")+' · 点「揭晓答案」核对</div>';
+      $("qHintText").textContent=kr?"核对答案：中文释义与整句翻译都对上了吗？"
+        :prefix+(q.hint||"读完整英文（彩色词是重点），回忆对应的中文释义与整句翻译。");
+    }else{
+      $("cardBody").innerHTML=kr?groupHTML(bi):renderSegs(q.pg||b.g,"prompt");
+      const hint=q.hint||(q.type==="meaning"?"这个词 / 词根是什么意思？回忆被遮住的释义。":"回忆一下，被遮住的内容是什么？");
+      $("qHintText").textContent=kr?"核对答案：中文释义与用法都对上了吗？":prefix+hint+"（共 "+keysOf(b).length+" 处）";
+    }
+    $("btnReveal").classList.toggle("hide",kr);
+    $("btnOk").classList.toggle("hide",!kr);
+    $("btnNo").classList.toggle("hide",!kr);
+  }
+  const pct=(S.cursor/S.queue.length)*100;
+  $("progBar").style.width=pct+"%";
+  $("progText").textContent="第 "+(S.cursor+1)+" / "+S.queue.length+" 条";
+  $("comboText").textContent=S.combo>=3?"🔥 连击 "+S.combo:"";
+  $("btnFamiliar").classList.remove("hide");   // 「一看就会」随时可标熟悉，不必先揭晓
+  cardBi=bi;
+  Speech.stop();
+  updateWordBar(bi,S.revealed);
+  syncUndoUI();
+}
+let cardBi=null;
+let sfxOffHinted=false;   // 静音时每轮只提示一次，避免反复刷屏
+function reveal(){
+  if(S.revealed)return;
+  S.revealed=true;FX.play("reveal");
+  const q=(BLOCKS[cardBi]||{}).q||{};
+  $("cardBody").innerHTML=q.type==="en2zh"?answerHTML(cardBi):groupHTML(cardBi);
+  $("cardBox").classList.add("answered");
+  $("qHintText").textContent=q.type==="en2zh"?"核对答案：中文释义与整句翻译都对上了吗？":"核对答案：中文释义与用法都对上了吗？";
+  $("btnReveal").classList.add("hide");$("btnOk").classList.remove("hide");$("btnNo").classList.remove("hide");
+  updateWordBar(cardBi,true);
+}
+/* ---------- 撤销 / 重选 ---------- */
+const UNDO_MAX=30;
+function syncUndoUI(){
+  const n=S.undo.length;
+  const b=$("btnUndo");
+  if(b){b.disabled=(n===0);b.textContent=n?"↶ 撤销上一条 · 可回退 "+n+" 步":"↶ 撤销上一条";}
+  const bd=$("btnUndoDone");
+  if(bd){bd.disabled=(n===0);bd.title=n?"回到最后一条重新作答（还可回退 "+n+" 步）":"本轮没有可撤销的操作";}
+}
+function pushUndo(d){
+  S.undo.push(d);
+  if(S.undo.length>UNDO_MAX)S.undo.shift();
+  syncUndoUI();
+}
+function undo(){
+  if(!S.undo.length){toast("没有可撤销的操作","no");return;}
+  if(!S.queue.length){toast("请先开始一轮检验","no");return;}
+  const d=S.undo.pop();
+  navSeq++;                                  // 作废排队中的「自动跳下一张」
+  S.cursor=Math.max(0,Math.min(d.cursor||0,S.queue.length-1));
+  S.session=d.session||{ok:0,no:0,fam:0};
+  S.combo=d.combo||0;
+  if(d.prev===undefined||d.prev===null)delete S.status[d.bi];
+  else S.status[d.bi]=d.prev;               // 还原成作答前的状态
+  if(d.prevStreak===undefined||d.prevStreak===null)delete S.streak[d.bi];
+  else S.streak[d.bi]=d.prevStreak;         // 连记次数也一起回滚
+  applyState(d.bi,false);                   // 原文视图同步回滚：删除 / 标注
+  updateDocStats();
+  S.active=true;                            // 可能已从完成页回退
+  FX.play("undo");Speech.stop();
+  save();view("viewPlay");showCard();refreshStart();
+  toast("↶ 已回退 · "+(d.kind==="skip"?"上一条跳过已撤销":"上一条判断已撤销，重新选一次"),"ok");
+  const el=$("docBody").querySelector('[data-b="'+d.bi+'"]');
+  if(el&&el.scrollIntoView)el.scrollIntoView({behavior:"smooth",block:"center"});
+}
+function judge(v){
+  if(!S.active)return;
+  const bi=cardBi;
+  const prevStatus=S.status[bi], prevStreak=S.streak[bi]||0;
+  FX.play(v==="no"?"no":"ok",S.combo+1);
+  pushUndo({bi:bi,prev:prevStatus,prevStreak:prevStreak,cursor:S.cursor,
+    session:{ok:S.session.ok,no:S.session.no,fam:S.session.fam},combo:S.combo,kind:v});
+  let msg;
+  if(v==="fam"){
+    // 手动「★ 熟悉」：一眼就会，直接永久退出所有复习队列
+    S.status[bi]="familiar";S.streak[bi]=FAM_GOAL;
+    S.session.ok++;S.session.fam++;S.combo++;
+    msg="★ 已标为熟悉 · 永久不再复习";sparks();
+  }else if(v==="ok"){
+    const n=prevStreak+1;
+    S.session.ok++;S.combo++;
+    if(!S.settings.reviewAgain||n>=FAM_GOAL){
+      S.status[bi]="familiar";S.streak[bi]=FAM_GOAL;S.session.fam++;
+      msg="★ 连记 "+n+" 遍，已标为熟悉 · 不再复习";sparks();
+    }else{
+      S.status[bi]="ok";S.streak[bi]=n;
+      msg="✅ 记得 · 已从原文删除（连记 "+n+"/"+FAM_GOAL+"，还会再考）";sparks();
+    }
+  }else{
+    S.status[bi]="no";S.streak[bi]=0;
+    S.session.no++;S.combo=0;
+    msg="❌ 不记得 · 连记清零，已标注待复习";
+  }
+  applyState(bi,true);updateDocStats();
+  const sfxTip=(!S.settings.sound&&!sfxOffHinted)?" · 🔇 音效已关闭，点顶栏「🔊 音效」开启":"";
+  if(!S.settings.sound)sfxOffHinted=true;
+  toast(msg+sfxTip,(v==="no")?"no":"ok");
+  S.cursor++;
+  const seq=++navSeq;
+  save();refreshStart();                    // 存档必须在游标自增之后
+  setTimeout(()=>{if(S.active&&seq===navSeq)showCard();},v==="no"?300:360);
+}
+function skip(){
+  if(!S.active)return;FX.play("tick");
+  pushUndo({bi:cardBi,prev:S.status[cardBi],cursor:S.cursor,
+    session:{ok:S.session.ok,no:S.session.no},combo:S.combo,kind:"skip"});
+  navSeq++;
+  S.cursor++;S.combo=0;showCard();save();refreshStart();
+  toast("已跳过 · 可点「↶ 撤销上一条」回来","no");
+}
+function finish(){
+  S.active=false;save();Speech.stop();syncUndoUI();
+  FX.play("complete");confetti();
+  const tot=S.session.ok+S.session.no;
+  $("scOk").textContent=S.session.ok;$("scNo").textContent=S.session.no;
+  $("scRate").textContent=(tot?Math.round(S.session.ok/tot*100):0)+"%";
+  $("scFam").textContent=S.session.fam||0;
+  $("doneSub").textContent=tot? "记得的已从原文删除，没记住的已高亮标注；连记 3 遍会自动标为熟悉、永久不再复习。右侧原文可直接查看、导出。" : "本轮没有作答。";
+  const st=Object.values(S.status);
+  $("doneNote").textContent="累计：已删除 "+st.filter(v=>v==="ok"||v==="familiar").length+" 条 · 待复习 "+st.filter(v=>v==="no").length+" 条 · ★ 熟悉 "+st.filter(v=>v==="familiar").length+" 条";
+  view("viewDone");refreshStart();
+}
+
+/* ---------- 小特效 ---------- */
+let toastTimer=null;
+function toast(msg,type){
+  const el=$("toast");el.textContent=msg;el.className="toast show "+type;
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.className="toast "+type,1100);
+}
+function sparks(){
+  const emojis=["✨","⭐","🌟","💫"];
+  for(let i=0;i<6;i++){
+    const s=document.createElement("div");s.className="spark";s.textContent=emojis[i%4];
+    s.style.left=(45+Math.random()*15)+"%";s.style.top=(38+Math.random()*12)+"%";
+    s.style.animationDelay=(i*0.05)+"s";document.body.appendChild(s);
+    setTimeout(()=>s.remove(),1100);
+  }
+}
+function confetti(){
+  const box=document.createElement("div");box.className="confetti";
+  const cols=["#3f6fbf","#c00000","#5a9b38","#e7a93b","#7fb2e8"];
+  for(let i=0;i<46;i++){
+    const p=document.createElement("i");
+    p.style.left=Math.random()*100+"%";p.style.top=(-12-Math.random()*30)+"px";
+    p.style.background=cols[i%cols.length];p.style.animationDelay=(Math.random()*0.9)+"s";
+    p.style.animationDuration=(2+Math.random()*1.4)+"s";box.appendChild(p);
+  }
+  document.body.appendChild(box);setTimeout(()=>box.remove(),4200);
+}
+
+/* ---------- 导出 ---------- */
+function exportContent(){
+  let h="",lastPart=null,lastTopic=null,lastSec=null,removed=0,marked=0,fam=0;
+  for(let i=0;i<BLOCKS.length;i++){
+    const b=BLOCKS[i],y=b.y,st=stOf(i),isHead=(headOf(i)===i);
+    if(y==="card"&&(st==="ok"||st==="familiar")){if(isHead){removed++;if(st==="familiar")fam++;}continue;}
+    if(y==="part"){if(lastPart!==b.p){h+="<h2>"+esc(textOf(b))+"</h2>";lastPart=b.p;lastTopic=null;lastSec=null;}continue;}
+    if(y==="topic"){if(b.t!==lastTopic){h+="<h3>"+esc(textOf(b))+"</h3>";lastTopic=b.t;lastSec=null;}continue;}
+    if(y==="section"){if(b.s!==lastSec){h+="<h4>"+esc(textOf(b))+"</h4>";lastSec=b.s;}continue;}
+    if(b.p!==lastPart){lastPart=b.p;lastTopic=null;}
+    if(b.t!==lastTopic){h+="<h3>"+esc(b.t)+"</h3>";lastTopic=b.t;lastSec=null;}
+    const isMarked=(y==="card"&&st==="no");
+    if(isMarked&&isHead)marked++;
+    h+='<p class="'+(isMarked?"marked":y==="note"?"note":"")+'">'
+      +(isMarked?'<span class="flag">⚠ 待复习</span>':"")+renderSegs(b.g,"answer")+"</p>";
+  }
+  return {h,removed,marked,fam};
+}
+const EXPORT_CSS=`
+body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;line-height:1.9;color:#222;max-width:860px;margin:32px auto;padding:0 24px}
+h1{font-size:24px;border-bottom:3px solid #3f6fbf;padding-bottom:10px}
+h2{font-size:19px;color:#3f6fbf;margin-top:34px;border-bottom:2px solid #e5eaf3;padding-bottom:6px}
+h3{font-size:15px;color:#26324a;background:#f3f6fc;padding:7px 12px;border-radius:7px;margin-top:22px}
+h4{font-size:13px;color:#7a879b;border-left:3px solid #cdd9ec;padding-left:9px;margin-top:16px}
+p{margin:7px 0;font-size:14.5px}
+p.note{color:#6b7789;font-size:13.5px}
+p.marked{background:#fff1f1;border-left:4px solid #c00000;padding:8px 12px;border-radius:0 8px 8px 0}
+.flag{background:#c00000;color:#fff;font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;margin-right:9px}
+.mk-core{color:#3f6fbf;font-weight:700}.mk-focus{color:#c00000;font-weight:700}.mk-extra{color:#5a9b38;font-weight:700}
+.meta{background:#f8faff;border:1px solid #e5eaf3;border-radius:10px;padding:12px 16px;font-size:13px;color:#5a6678;margin:16px 0 26px}
+`;
+function exportDoc(kind){
+  const {h,removed,marked,fam}=exportContent();
+  const title="记忆检验 · 标注后的原文";
+  const meta='<div class="meta">来源：'+esc(META.source)+' ｜ 已从原文删除 <b>'+removed+'</b> 条（含 ★ 熟悉 '+fam+' 条，永久不再复习）｜ 高亮标注待复习 <b>'+marked+'</b> 条 ｜ 导出时间：'+new Date().toLocaleString("zh-CN")+"</div>";
+  let out;
+  if(kind==="doc"){
+    out='<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><title>'+title+'</title><!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View></w:WordDocument></xml><![endif]--><style>'+EXPORT_CSS+"</style></head><body>";
+  }else{
+    out='<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+title+"</title><style>"+EXPORT_CSS+"</style></head><body>";
+  }
+  out+="<h1>"+title+"</h1>"+meta+"<h2>整理后的原文</h2>"+h+"</body></html>";
+  const ext=kind==="doc"?"doc":"html";
+  const mime=kind==="doc"?"application/msword;charset=utf-8":"text/html;charset=utf-8";
+  const blob=new Blob([(kind==="doc"?"\ufeff":"")+out],{type:mime});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);
+  const d=new Date(),ds=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+  a.download="记忆检验_标注原文_"+ds+"."+ext;
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+  toast("已导出 "+ext.toUpperCase()+" 文件","ok");
+}
+function exportText(){
+  let lines=[],lastTopic=null;
+  lines.push("记忆检验 · 标注后的原文");
+  lines.push("来源："+META.source);
+  lines.push("————————————————————");
+  for(let i=0;i<BLOCKS.length;i++){
+    const b=BLOCKS[i],y=b.y,st=stOf(i);
+    if(y==="card"&&(st==="ok"||st==="familiar"))continue;
+    if(y==="part"){lines.push("");lines.push("【"+textOf(b)+"】");continue;}
+    if(y==="topic"){lines.push("");lines.push("■ "+textOf(b));continue;}
+    if(y==="section"){lines.push("  "+textOf(b));continue;}
+    const flag=(y==="card"&&st==="no")?"【待复习】":"";
+    lines.push(flag+textOf(b));
+  }
+  const txt=lines.join("\n");
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(txt).then(()=>toast("纯文本已复制到剪贴板","ok"),()=>fallbackCopy(txt));
+  }else fallbackCopy(txt);
+}
+function fallbackCopy(txt){
+  const ta=document.createElement("textarea");ta.value=txt;document.body.appendChild(ta);ta.select();
+  try{document.execCommand("copy");toast("纯文本已复制","ok");}catch(e){toast("复制失败，请手动选择","no");}
+  ta.remove();
+}
+
+/* ---------- 「熟悉」条目列表：查看 / 恢复 ---------- */
+function famBIs(){
+  return Object.keys(S.status).filter(k=>S.status[k]==="familiar").map(Number)
+    .filter(bi=>BLOCKS[bi]).sort((a,b)=>a-b);
+}
+function openFamList(){renderFamList();$("famMask").classList.remove("hide");}
+function closeFamList(){$("famMask").classList.add("hide");}
+function renderFamList(){
+  const list=famBIs(),box=$("famList");
+  $("famSub").textContent="共 "+list.length+" 条 · 已永久移出所有复习队列";
+  if(!list.length){
+    box.innerHTML='<div class="empty" style="padding:22px;text-align:center;color:#9aa6b6">还没有熟悉的条目 · 连记 3 遍「记得」，或答题时点「★ 熟悉」即可加入</div>';
+    return;
+  }
+  box.innerHTML=list.map(bi=>{
+    const b=BLOCKS[bi];
+    return '<div class="famrow"><span class="famtxt">'+esc(textOf(b))+'</span>'
+      +'<span class="famctx">'+esc((b.t||"")+(b.s?" › "+b.s:""))+'</span>'
+      +'<button class="btn ghost" data-bi="'+bi+'">↩ 恢复</button></div>';
+  }).join("");
+}
+function restoreFam(bi){
+  delete S.status[bi];S.streak[bi]=0;
+  applyState(bi,false);save();updateDocStats();refreshStart();renderFamList();
+  toast("↩ 已放回复习 · 连记次数从 0 开始","ok");
+}
+function restoreAllFam(){
+  const list=famBIs();
+  if(!list.length){toast("没有可恢复的条目","no");return;}
+  if(!confirm("确定把 "+list.length+" 条熟悉条目全部放回复习？连记次数会从 0 重新开始。"))return;
+  list.forEach(bi=>{delete S.status[bi];S.streak[bi]=0;});
+  save();buildDoc();updateDocStats();refreshStart();renderFamList();
+  toast("↩ 已恢复 "+list.length+" 条到复习队列","ok");
+}
+
+/* ---------- 初始化 ---------- */
+function initScope(){
+  const sel=$("setScope");
+  let h='<option value="all">全部内容（两部分）</option><option value="p1">仅 第一部分 · 按章节整理</option><option value="p2">仅 第二部分 · 一词多义专题</option><optgroup label="按 Topic 筛选">';
+  META.topics.forEach(t=>{h+='<option value="t:'+esc(t)+'">'+esc(t)+"</option>";});
+  h+="</optgroup>";sel.innerHTML=h;
+}
+function bind(){
+  initScope();syncSettingsUI();syncUndoUI();Speech.initVoices();
+  let lastChip=null;
+  ["setScope","setCat","setCount","setOrder","setVoiceSrc"].forEach(id=>$(id).addEventListener("change",()=>{
+    readSettings();if(S.active&&cardBi!=null)updateWordBar(cardBi,S.revealed);
+  }));
+  ["setSkip","setSound","setCompact"].forEach(id=>$(id).addEventListener("change",()=>{readSettings();if(id==="setCompact")buildDoc();}));
+  $("soundBtn").addEventListener("click",()=>{S.settings.sound=!S.settings.sound;syncSettingsUI();save();if(S.settings.sound){FX.init();FX.play("tick");}});
+  // 首次点击页面就解锁 AudioContext（浏览器自动播放策略）
+  document.addEventListener("pointerdown",()=>{
+    if(!S.settings.sound)return;
+    FX.init();
+    if(FX.ctx&&FX.ctx.state==="suspended"){try{FX.ctx.resume();}catch(e){}}
+  },{once:true});
+  $("btnTestSound").addEventListener("click",()=>{
+    const msg=FX.test();
+    toast(msg,(msg.indexOf("⚠")===0||msg.indexOf("不支持")>=0)?"no":"ok");
+    $("btnTestSound").classList.add("sounding");
+    setTimeout(()=>{try{$("btnTestSound").classList.remove("sounding");}catch(e){}},650);
+  });
+  $("voiceBtn").addEventListener("click",()=>{
+    S.settings.voiceSrc=(S.settings.voiceSrc==="off")?"auto":"off";
+    syncSettingsUI();save();
+    if(S.settings.voiceSrc==="off"){Speech.stop();toast("单词发音已关闭","ok");}
+    else{FX.init();toast("🔤 美式女声发音已开启","ok");}
+    if(S.active&&cardBi!=null)updateWordBar(cardBi,S.revealed);
+  });
+  $("wordBar").addEventListener("click",e=>{
+    if(S.settings.voiceSrc==="off")return;
+    const btn=e.target&&e.target.closest?e.target.closest(".wordchip"):null;
+    if(!btn||!btn.getAttribute)return;
+    const w=btn.getAttribute("data-w");
+    if(!w)return;
+    Speech.speak(w);
+    if(lastChip)lastChip.classList.remove("playing");
+    lastChip=btn;btn.classList.add("playing");
+    setTimeout(()=>{try{btn.classList.remove("playing");}catch(e2){}},900);
+  });
+  $("btnStart").addEventListener("click",()=>startGame("new"));
+  $("btnContinue").addEventListener("click",()=>startGame("continue"));
+  $("btnRetry").addEventListener("click",()=>startGame("retry"));
+  $("btnRetryDone").addEventListener("click",()=>startGame("retry"));
+  $("btnReset").addEventListener("click",()=>{
+    if(!confirm("确定清空所有进度？已删除、待复习和 ★ 熟悉 标记都会恢复。"))return;
+    S.status={};S.streak={};S.queue=[];S.cursor=0;S.session={ok:0,no:0,fam:0};S.active=false;S.savedQueue=false;S.undo=[];
+    save();buildDoc();refreshStart();syncUndoUI();toast("进度已重置（手动修正保留）","ok");
+  });
+  $("homeBtn").addEventListener("click",()=>{S.active=false;Speech.stop();save();view("viewStart");refreshStart();});
+  $("btnHomeDone").addEventListener("click",()=>{Speech.stop();view("viewStart");refreshStart();});
+  // 顶栏统计胶囊：这一排看起来像按钮，全部做成真按钮并给明确反馈
+  function setShowRemoved(on){
+    document.body.classList.toggle("show-removed",on);
+    $("btnToggleRemoved").classList.toggle("on",on);
+  }
+  $("pillNo").addEventListener("click",()=>{
+    const n=CARDS.filter(bi=>!isFam(bi)&&S.status[bi]!=null&&needsReview(bi)).length;
+    if(!n){toast("暂时没有待复习条目 · 先做一轮，或到「★ 熟悉」里恢复几条","no");return;}
+    toast("开始重练 "+n+" 条待复习 / 未巩固","ok");
+    startGame("retry");
+  });
+  $("pillFam").addEventListener("click",openFamList);
+  $("famClose").addEventListener("click",closeFamList);
+  $("famDone").addEventListener("click",closeFamList);
+  $("famMask").addEventListener("click",e=>{if(e.target===$("famMask"))closeFamList();});
+  $("famList").addEventListener("click",e=>{
+    const b=e.target&&e.target.closest?e.target.closest("button[data-bi]"):null;
+    if(b&&b.getAttribute)restoreFam(+b.getAttribute("data-bi"));
+  });
+  $("famRestoreAll").addEventListener("click",restoreAllFam);
+  $("pillOk").addEventListener("click",()=>{
+    const on=!document.body.classList.contains("show-removed");
+    setShowRemoved(on);toast(on?"已在原文中显示已删除条目":"已隐藏已删除条目","ok");
+  });
+  $("pillAll").addEventListener("click",()=>{
+    toast("共 "+CARDS.length+" 个彩色记忆点 · 记得即从原文删除，不记得则标注待复习","ok");
+  });
+  // 原文面板：行末 ✎ 打开编辑器；点条目本体则排到下一张重练
+  $("docBody").addEventListener("click",e=>{
+    const eb=e.target&&e.target.closest?e.target.closest(".doc-edit"):null;
+    if(eb&&eb.getAttribute){openEditor(+eb.getAttribute("data-b"));return;}
+    const item=e.target&&e.target.closest?e.target.closest(".doc-item"):null;
+    if(!item||!item.getAttribute)return;
+    const bi=+item.getAttribute("data-b");
+    if(!BLOCKS[bi]||BLOCKS[bi].y!=="card")return;
+    try{item.style.transition="background .3s";item.style.background="#fff3c4";
+      setTimeout(()=>{try{item.style.background="";}catch(e2){}},1400);}catch(e2){}
+    if(!S.active||!S.queue.length){
+      toast("这条已高亮 · 点顶栏「待复习」或「开始检验」即可作答","no");return;
+    }
+    const rest=S.queue.slice(S.cursor+1).filter(x=>x!==bi);
+    S.queue=S.queue.slice(0,S.cursor+1).concat([bi],rest);
+    save();refreshStart();toast("↪ 已把这条排到下一张重练","ok");
+  });
+  $("btnReveal").addEventListener("click",reveal);
+  $("cardBody").addEventListener("click",e=>{
+    if(e.target&&e.target.classList&&e.target.classList.contains("blank"))reveal();
+  });
+  $("btnOk").addEventListener("click",()=>judge("ok"));
+  $("btnNo").addEventListener("click",()=>judge("no"));
+  $("btnFamiliar").addEventListener("click",()=>judge("fam"));
+  $("btnSkip").addEventListener("click",skip);
+  $("btnUndo").addEventListener("click",undo);
+  $("btnUndoDone").addEventListener("click",undo);
+  $("btnToggleRemoved").addEventListener("click",()=>{
+    const on=!document.body.classList.contains("show-removed");
+    setShowRemoved(on);toast(on?"已在原文中显示已删除条目":"已隐藏已删除条目","ok");
+  });
+  $("btnCompact").addEventListener("click",()=>{
+    S.settings.compact=!S.settings.compact;syncSettingsUI();save();buildDoc();
+  });
+  $("btnLocate").addEventListener("click",()=>{
+    if(cardBi==null){toast("还没有正在检验的条目","no");return;}
+    const el=$("docBody").querySelector('[data-b="'+cardBi+'"]');
+    if(el){el.scrollIntoView({behavior:"smooth",block:"center"});el.style.transition="background .3s";el.style.background="#fff3c4";setTimeout(()=>el.style.background="",1400);}
+    else toast("切换「仅标注条目」后可定位","no");
+  });
+  $("docToggle").addEventListener("click",()=>document.body.classList.add("doc-open"));
+  $("docClose").addEventListener("click",()=>document.body.classList.remove("doc-open"));
+  ["btnExportHtml","btnExportHtml2"].forEach(id=>$(id).addEventListener("click",()=>exportDoc("html")));
+  $("btnExportDoc").addEventListener("click",()=>exportDoc("doc"));
+  $("btnCopy").addEventListener("click",exportText);
+  // 条目编辑
+  $("btnExportEdits").addEventListener("click",exportEdits);
+  $("edExport").addEventListener("click",exportEdits);
+  $("btnEdit").addEventListener("click",()=>openEditor(cardBi));
+  $("edClose").addEventListener("click",closeEditor);
+  $("edCancel").addEventListener("click",closeEditor);
+  $("editMask").addEventListener("click",e=>{if(e.target===$("editMask"))closeEditor();});
+  $("edSave").addEventListener("click",saveEdit);
+  $("edRevert").addEventListener("click",revertEdit);
+  $("edClear").addEventListener("click",clearAllEdits);
+  $("edAdd").addEventListener("click",()=>{editRows.push(["",null,false]);renderEditRows();});
+  $("edSplit").addEventListener("click",splitEditRows);
+  $("edRows").addEventListener("input",e=>{
+    const el=e.target,i=+(el.getAttribute&&el.getAttribute("data-i"));
+    if(el.classList&&el.classList.contains("ed-txt")&&!isNaN(i)&&editRows[i]){
+      editRows[i][0]=el.value;updateEditPreview();
+    }
+  });
+  $("edRows").addEventListener("change",e=>{
+    const el=e.target,i=+(el.getAttribute&&el.getAttribute("data-i"));
+    if(el.classList&&el.classList.contains("ed-cat")&&!isNaN(i)&&editRows[i]){
+      editRows[i][1]=el.value||null;renderEditRows();
+    }
+  });
+  $("edRows").addEventListener("click",e=>{
+    const eye=e.target&&e.target.closest?e.target.closest(".ed-eye"):null;
+    if(eye&&eye.getAttribute){
+      const j=+eye.getAttribute("data-i");
+      if(!isNaN(j)&&editRows[j]){editRows[j][2]=!editRows[j][2];renderEditRows();}
+      return;
+    }
+    const btn=e.target&&e.target.closest?e.target.closest(".ed-del"):null;
+    if(!btn||!btn.getAttribute)return;
+    const i=+btn.getAttribute("data-i");if(isNaN(i))return;
+    editRows.splice(i,1);if(!editRows.length)editRows=[["",null,false]];
+    renderEditRows();
+  });
+  document.addEventListener("keydown",e=>{
+    if(editOpen){
+      if(e.code==="Escape"){e.preventDefault();closeEditor();}
+      return;
+    }
+    if(!$("famMask").classList.contains("hide")){
+      if(e.code==="Escape"){e.preventDefault();closeFamList();}
+      return;
+    }
+    if(e.target.matches("input,select,textarea"))return;
+    const inGame=S.active||!$("viewDone").classList.contains("hide");
+    if((e.code==="Backspace"||e.code==="KeyZ")&&inGame){
+      if(S.undo.length){e.preventDefault();undo();}
+      return;
+    }
+    if(!S.active)return;
+    if(e.code==="KeyE"){e.preventDefault();openEditor(cardBi);return;}
+    if(e.code==="KeyF"){e.preventDefault();judge("fam");return;}
+    if(e.code==="Space"){e.preventDefault();reveal();}
+    else if(e.code==="ArrowRight"){e.preventDefault();if(S.revealed)judge("ok");}
+    else if(e.code==="ArrowLeft"){e.preventDefault();if(S.revealed)judge("no");}
+  });
+}
+bind();buildDoc();refreshStart();
+if(hasSave&&S.savedQueue&&S.queue.length&&S.cursor<S.queue.length){
+  $("btnContinue").classList.remove("hide");
+}
+pullServer();
+function softPull(){try{if(!S.active&&document.visibilityState==="visible")pullServer();}catch(e){}}
+document.addEventListener("visibilitychange",function(){try{
+  if(document.visibilityState==="hidden"){
+    if(!CAN_SYNC)return;
+    var b=statePayload();
+    if(navigator.sendBeacon){navigator.sendBeacon("/api/state",new Blob([b],{type:"application/json"}));}
+    else{pushState();}
+  }else{softPull();}
+}catch(e){}});
+window.addEventListener("pagehide",function(){try{pushState();}catch(e){}});
+window.addEventListener("focus",softPull);
+window.addEventListener("pageshow",softPull);
+setInterval(softPull,1500);
+})();
+</script>
+</body>
+</html>
