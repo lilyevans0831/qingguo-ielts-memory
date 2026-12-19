@@ -339,7 +339,7 @@ body.show-removed .doc-item.is-familiar{display:block;background:#fffdf4}
   <button class="tbtn" id="btnTestSound" title="依次试听：记得 / 不记得 / 揭晓 三种音效，并检查浏览器音频状态">🔈 试听</button>
   <button class="tbtn on" id="voiceBtn" title="单词美式女声发音开关">🔤 发音</button>
   <button class="tbtn docgrab" id="docToggle">📄 原文</button>
-  <button class="tbtn" id="syncBtn" title="云同步状态 · 点击「强制从云端恢复」会用手机上的最新进度覆盖本机">☁ 同步</button>
+  <button class="tbtn" id="syncBtn" title="点击＝双向同步：先把本机进度上传，再拉取云端最新进度（不会丢刚做的操作）。Shift+点击＝强制用云端覆盖本机">☁ 同步</button>
   <button class="tbtn" id="homeBtn">🏠 首页</button>
 </header>
 
@@ -752,9 +752,9 @@ function setSyncUI(mode,title){
   if(!el)return;
   el.className="tbtn syncbadge "+(mode||"");
   el.textContent = mode==="ok"?"☁ 已同步" : mode==="off"?"☁ 离线" : mode==="syncing"?"☁ 同步中" : "☁ 云同步";
-  el.title = title || (mode==="ok"?"进度已与云端一致 · 点击「强制从云端恢复」"
+  el.title = title || (mode==="ok"?"已与云端一致 · 点击双向同步（先上传本机再拉取云端）；Shift+点击强制用云端覆盖"
     : mode==="off"?"云端连接失败，当前使用本机进度 · 点击重试"
-    : "点击强制从云端恢复最新进度");
+    : "点击同步：先上传本机新操作，再拉取云端进度；Shift+点击强制用云端覆盖");
 }
 
 function mergeStates(primary,secondary){
@@ -805,7 +805,6 @@ function applyCloud(d,force){
     toast("已从云端恢复最新进度","ok");
   }
 }
-
 async function pullServer(opts){
   if(!CAN_SYNC)return;
   opts=opts||{};
@@ -813,29 +812,37 @@ async function pullServer(opts){
   __pulling=true;
   setSyncUI("syncing");
   try{
+    // 「同步」按钮（force）＝ 先把本机进度合并上传，再拉回云端。
+    // 关键：不能因为正在答题就跳过上传，否则刚点的「不记得」会被云端旧数据冲掉。
+    // discardLocal=true 才是纯用云端覆盖（本地数据错乱时的兜底）。
+    if(opts.force && !opts.discardLocal){
+      __dirty=false;__lastSynced=null;
+      await pushState();
+    }
     const r=await fetch(apiURL(),{cache:"no-store",headers:apiHeaders()});
     if(!r.ok)throw new Error("HTTP "+r.status);
     const d=await r.json();
     if(!d||!d.status||!Object.keys(d.status).length)throw new Error("云端暂无进度数据");
     __serverUp=true;setSyncUI("ok");
 
-    // 本机有未上传改动：先把改动推上去（服务端合并不会丢），再以云端为准覆盖
-    if(__dirty && !S.active){
+    // 自动拉取时：本机有未上传改动且不在答题中，先补推上去（服务端合并不会丢），再重取
+    if(!opts.force && __dirty && !S.active){
       __dirty=false;__lastSynced=null;
       await pushState();
       const r2=await fetch(apiURL(),{cache:"no-store",headers:apiHeaders()});
       const d2=await r2.json();
-      if(d2&&d2.status){applyCloud(d2,opts.force);return;}
+      if(d2&&d2.status){applyCloud(d2,false);return;}
     }
     // 与上次拉取完全相同，且本机无改动：无需刷新界面
     if(!opts.force && (d.updatedAt||0)===__lastPulledAt && !__dirty)return;
-    // 答题中不打断；状态已同步，等回到首页再覆盖
+    // 答题中不打断（自动拉取时）；手动「同步」允许覆盖
     if(S.active && !opts.force)return;
     applyCloud(d,opts.force);
+    if(opts.force && !opts.discardLocal)toast("已同步：本机进度已上传，云端最新进度已拉取","ok");
   }catch(e){
     __serverUp=false;
     setSyncUI("off","云端连接失败（"+(e&&e.message||e)+"）· 当前使用本机进度");
-    if(opts.force)toast("云端连接失败，未能恢复","no");
+    if(opts.force)toast("云端连接失败，未能同步","no");
   }finally{__pulling=false;}
 }
 
@@ -1672,10 +1679,15 @@ function initScope(){
 }
 function bind(){
   initScope();syncSettingsUI();syncUndoUI();Speech.initVoices();
-  $("syncBtn").addEventListener("click",()=>{
+  $("syncBtn").addEventListener("click",(ev)=>{
     if(!CAN_SYNC){toast("当前是本地文件模式，没有云同步","no");return;}
-    if(!confirm("用云端（手机上的最新进度）覆盖当前浏览器的数据吗？\n\n当前浏览器里还没同步上去的操作会丢失。"))return;
-    pullServer({force:true});
+    if(ev.shiftKey){
+      if(!confirm("强制用云端数据覆盖本机？（\n\n本机所有进度会被云端替换，仅当本机数据错乱时才用。日常同步请直接点这个按钮，不要按 Shift。）"))return;
+      pullServer({force:true,discardLocal:true});
+    }else{
+      toast("正在同步：先上传本机进度…","ok");
+      pullServer({force:true});
+    }
   });
   let lastChip=null;
   ["setScope","setCat","setCount","setOrder","setVoiceSrc"].forEach(id=>$(id).addEventListener("change",()=>{
