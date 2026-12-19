@@ -1076,8 +1076,24 @@ function exportEdits(){
 /* ---------- 音效（Web Audio 合成，无需外部文件） ---------- */
 const FX={
   ctx:null,
-  init(){if(!this.ctx){try{this.ctx=new (window.AudioContext||window.webkitAudioContext)();}catch(e){return;}}
-    if(this.ctx.state==="suspended")this.ctx.resume();},
+  init(){if(!this.ctx){try{this.ctx=new (window.AudioContext||window.webkitAudioContext)();}catch(e){return;}}},
+  /* 移动端（尤其 iOS）AudioContext 会被挂起：切后台、锁屏、静音后再点都可能是 suspended。
+     必须在 resume 真正完成后再调度音符，否则音符会丢。返回 Promise 保证时序。 */
+  ensure(){
+    if(!this.ctx)this.init();
+    if(!this.ctx)return Promise.resolve(false);
+    if(this.ctx.state==="running")return Promise.resolve(true);
+    const c=this.ctx;
+    return (typeof c.resume==="function"?c.resume():Promise.resolve()).then(
+      ()=>true,()=>false
+    ).then(ok=>{
+      // iOS 偶发 resume() resolve 了但状态仍 suspended，再补一次
+      if(c.state!=="running"&&typeof c.resume==="function"){
+        try{return Promise.resolve(c.resume()).then(()=>c.state==="running",()=>false);}catch(e){return false;}
+      }
+      return ok&&c.state==="running";
+    });
+  },
   tone(f,t0,dur,type,vol){
     if(!this.ctx)return;
     const c=this.ctx, o=c.createOscillator(), g=c.createGain();
@@ -1112,10 +1128,9 @@ const FX={
       this.tone(980,t+0.06,0.11,"sine",0.075);
     }
   },
-  play(name,combo){
-    if(!S.settings.sound)return;
-    this.init();if(!this.ctx)return;
-    const t=this.ctx.currentTime;
+  _emit(name,combo){
+    if(!this.ctx)return;
+    const t=this.ctx.currentTime+0.01;
     if(name==="ok"||name==="no"||name==="reveal"){this.chime(name,t,combo||0);return;}
     if(name==="tick"){
       this.tone(880,t,0.045,"sine",0.045);
@@ -1124,6 +1139,10 @@ const FX={
     }else if(name==="complete"){
       [523.25,659.25,783.99,1046.5,783.99,1046.5].forEach((f,i)=>this.tone(f,t+i*0.13,0.32,"triangle",0.085));
     }
+  },
+  play(name,combo){
+    if(!S.settings.sound)return;
+    this.ensure().then(()=>{this._emit(name,combo);});
   },
   state(){
     if(!(window.AudioContext||window.webkitAudioContext))return "浏览器不支持 Web Audio";
@@ -1135,15 +1154,16 @@ const FX={
     if(!S.settings.sound){S.settings.sound=true;syncSettingsUI();save();}
     this.init();
     if(!this.ctx)return "⚠ 浏览器不支持 Web Audio，请改用 Chrome / Safari 打开";
-    const suspended=this.ctx.state==="suspended";
-    if(suspended){try{this.ctx.resume();}catch(e){}}
-    const t=this.ctx.currentTime+0.05;
-    // 依次演示三个判断按钮的音效，方便单独确认「记得 / 不记得」有没有声音
-    this.chime("ok",t,1);            // 0.00s 记得
-    this.chime("no",t+0.75,0);       // 0.75s 不记得
-    this.chime("reveal",t+1.35,0);   // 1.35s 揭晓
-    this.tone(1046.5,t+1.55,0.30,"triangle",0.13);
-    return suspended?"⚠ 音频曾被挂起，已尝试恢复 · 请再点一次试听确认"
+    const wasSuspended=this.ctx.state!=="running";
+    this.ensure().then(ok=>{
+      if(!ok){toast("音频仍被挂起，请把手机侧边静音键拨到响铃，再点试听","no");return;}
+      const t=this.ctx.currentTime+0.05;
+      this.chime("ok",t,1);            // 0.00s 记得
+      this.chime("no",t+0.75,0);       // 0.75s 不记得
+      this.chime("reveal",t+1.35,0);   // 1.35s 揭晓
+      this.tone(1046.5,t+1.55,0.30,"triangle",0.13);
+    });
+    return wasSuspended?"⚠ 音频曾被挂起，正在恢复 · 请确认手机未静音"
       :"🔈 试听：记得 ♪ → 不记得 ♪ → 揭晓 ♪ · 音效状态："+this.state();
   }
 };
@@ -1217,6 +1237,8 @@ const Speech={
     if(!this.voices.length)this.initVoices();
     try{
       window.speechSynthesis.cancel();
+      // iOS 上语音引擎在切后台后会 paused，发声前先恢复
+      if(window.speechSynthesis.paused){try{window.speechSynthesis.resume();}catch(e){}}
       const u=new window.SpeechSynthesisUtterance(word);
       const v=this.pick();
       if(v){u.voice=v;u.lang=v.lang;}else u.lang="en-US";
@@ -1715,12 +1737,23 @@ function bind(){
   }));
   ["setSkip","setSound","setCompact"].forEach(id=>$(id).addEventListener("change",()=>{readSettings();if(id==="setCompact")buildDoc();}));
   $("soundBtn").addEventListener("click",()=>{S.settings.sound=!S.settings.sound;syncSettingsUI();save();if(S.settings.sound){FX.init();FX.play("tick");}});
-  // 首次点击页面就解锁 AudioContext（浏览器自动播放策略）
-  document.addEventListener("pointerdown",()=>{
+  // 移动端解锁：iOS 会在切后台/锁屏后重新挂起 AudioContext，不能只解锁一次。
+  // 每次用户交互都尝试恢复，页面回到前台也恢复。
+  function unlockAudio(){
     if(!S.settings.sound)return;
     FX.init();
-    if(FX.ctx&&FX.ctx.state==="suspended"){try{FX.ctx.resume();}catch(e){}}
-  },{once:true});
+    if(FX.ctx&&FX.ctx.state!=="running"){try{FX.ctx.resume();}catch(e){}}
+  }
+  ["pointerdown","touchstart","click"].forEach(ev=>document.addEventListener(ev,unlockAudio,true));
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)unlockAudio();});
+  // iOS Safari 语音合成必须先说一句空话来"预热"，否则异步回退时会被静默拦截
+  try{
+    if("speechSynthesis" in window){
+      const warm=new SpeechSynthesisUtterance(" ");
+      warm.volume=0;warm.rate=10;
+      window.speechSynthesis.speak(warm);
+    }
+  }catch(e){}
   $("btnTestSound").addEventListener("click",()=>{
     const msg=FX.test();
     toast(msg,(msg.indexOf("⚠")===0||msg.indexOf("不支持")>=0)?"no":"ok");
