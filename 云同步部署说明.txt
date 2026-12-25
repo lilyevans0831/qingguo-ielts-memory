@@ -8,9 +8,13 @@
 ========================================================
 
 【第 1 步】创建 KV（存进度的地方）
+  注意：Cloudflare 2026 年改版后，KV 已从 Workers & Pages 移出，
+        变成独立的存储产品，在左侧「存储和数据库」分组里。
   1. 登录 https://dash.cloudflare.com
-  2. 左侧菜单：Workers 和 Pages → KV
-  3. 点「创建命名空间 / Create namespace」
+  2. 左侧菜单：存储和数据库 / Storage & Databases → Workers KV
+     （你现在在_workers.dev 应用列表页，那里没有 KV，要回左侧菜单找）
+     直达链接：https://dash.cloudflare.com/?to=/:account/workers/kv/namespaces
+  3. 点「Create instance」（旧版叫 Create a namespace）
   4. 名称填：qingguo-state
   5. 创建后会出现一个 ID（一串十六进制字符），复制备用
 
@@ -23,11 +27,12 @@
   6. 点「部署 / Deploy」
 
 【第 3 步】把 KV 绑定到 Worker
-  1. 在这个 Worker 页面 → 设置 / Settings → 绑定 / Bindings
-  2. 点「添加 / Add」→ KV namespace
+  1. 打开这个 Worker → 点上方的「绑定 / Bindings」标签
+  2. 点「添加绑定 / Add binding」→ KV namespace
   3. 变量名称（Variable name）填：STATE   （必须完全一致，大写）
   4. KV namespace 选第 1 步创建的 qingguo-state
-  5. 保存后，重新部署一次 Worker（Edit code 里再 Deploy 一次）
+  5. 点「添加绑定 / Add binding」保存后，重新部署一次 Worker
+     （Edit code 里再 Deploy 一次）
 
 【第 4 步】验证
   浏览器打开（把 lilyevans020831 换成你自己的 workers.dev 子域名）：
