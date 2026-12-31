@@ -1,0 +1,10 @@
+name = "qingguo-sync"
+main = "worker-api.js"
+compatibility_date = "2026-01-01"
+
+# 云同步进度从 KV qingguo-state 迁到 D1 lydia-study（键 qingguo:state），
+# 不再占用账号级 KV 每日 1000 次写额度。
+[[d1_databases]]
+binding = "STATE_DB"
+database_name = "lydia-study"
+database_id = "8458ef70-fa2b-4815-8826-306af779b084"

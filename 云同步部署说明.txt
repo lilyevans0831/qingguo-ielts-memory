@@ -1,56 +1,42 @@
-青果雅思 · 进度云同步部署说明（Cloudflare 免费 KV）
+青果雅思 · 进度云同步部署说明（Cloudflare D1 版，2027-01-01 起）
 
 ========================================================
 目标：桌面 + 手机打开同一个网址，进度自动云同步
-原理：前端会把进度存到本地 localStorage，同时通过 /api/state
-      上传到一个云 Worker；云 Worker 用 KV 存一份，各设备拉取合并。
-      Worker 代码里已内置当前 141 条进度作为初始数据。
+原理：前端把进度存到本地 localStorage，同时通过 /api/state
+      上传到云 Worker；云 Worker 把它存进 D1 数据库 lydia-study
+      的 kv 表（键 qingguo:state），各设备拉取合并。
+      Worker 代码里内置初始进度，D1 为空时自动初始化。
+      2027-01-01 已从 KV qingguo-state 迁入 D1，不再占 KV 写额度。
 ========================================================
 
-【第 1 步】创建 KV（存进度的地方）
-  注意：Cloudflare 2026 年改版后，KV 已从 Workers & Pages 移出，
-        变成独立的存储产品，在左侧「存储和数据库」分组里。
-  1. 登录 https://dash.cloudflare.com
-  2. 左侧菜单：存储和数据库 / Storage & Databases → Workers KV
-     （你现在在_workers.dev 应用列表页，那里没有 KV，要回左侧菜单找）
-     直达链接：https://dash.cloudflare.com/?to=/:account/workers/kv/namespaces
-  3. 点「Create instance」（旧版叫 Create a namespace）
-  4. 名称填：qingguo-state
-  5. 创建后会出现一个 ID（一串十六进制字符），复制备用
+【一键部署（推荐）】
+  在本目录运行：python3 deploy_cloud_sync.py
+  （它读取同目录 wrangler.toml，调用 wrangler deploy 并验证接口；
+   若未登录过 Cloudflare，先运行 npx wrangler login）
 
-【第 2 步】创建 Worker（存接口的地方）
-  1. Workers 和 Pages → 创建 / Create → Worker → 从头开始
-  2. 名称填：qingguo-sync   （这个名字很关键，必须完全一致）
-  3. 点「部署 / Deploy」（先部署一个空 Worker）
-  4. 部署后进入这个 Worker → 点「编辑代码 / Edit code」
-  5. 把 worker-api.js 文件的全部内容复制进去，覆盖原内容
-  6. 点「部署 / Deploy」
+wrangler.toml 关键配置：
+  name = "qingguo-sync"
+  main = "worker-api.js"
+  [[d1_databases]]
+  binding = "STATE_DB"
+  database_name = "lydia-study"
+  database_id = "8458ef70-fa2b-4815-8826-306af779b084"
 
-【第 3 步】把 KV 绑定到 Worker
-  1. 打开这个 Worker → 点上方的「绑定 / Bindings」标签
-  2. 点「添加绑定 / Add binding」→ KV namespace
-  3. 变量名称（Variable name）填：STATE   （必须完全一致，大写）
-  4. KV namespace 选第 1 步创建的 qingguo-state
-  5. 点「添加绑定 / Add binding」保存后，重新部署一次 Worker
-     （Edit code 里再 Deploy 一次）
-
-【第 4 步】验证
-  浏览器打开（把 lilyevans020831 换成你自己的 workers.dev 子域名）：
+【验证】
+  浏览器打开：
     https://qingguo-sync.lilyevans020831.workers.dev/api/state?token=qingguo-ielts-state-v1
-  应该看到一大段 JSON，里面有 "status" 和 141 条记录。
-  看到就说明云端已就绪。
+  应看到一大段 JSON，里面有 "status" 和 140+ 条记录。
 
-【第 5 步】完成
-  现在打开游戏网址：
-    https://qingguo-ielts-memory.lilyevans020831.workers.dev/
+【使用】
+  打开游戏网址：https://qingguo-ielts-memory.lilyevans020831.workers.dev/
   游戏会自动连接云 Worker。桌面答几题，手机打开同一网址，
-  进度会自动同步（首次打开会拉取云端数据）。
+  进度会自动同步（按时间戳合并，本机新操作不会被云端旧数据冲掉）。
 
 ========================================================
 免费额度（个人用完全够）：
-  KV：每天 10 万次读、1000 次写，1GB 存储
+  D1：每天 10 万行写、500 万行读，5GB 存储（与 KV 额度独立）
   Worker：每天 10 万次请求
-  这个游戏一天用不到 100 次写，离上限很远。
+  做题记录按时间戳合并为单个键写入，远低于上限。
 
 安全说明：
   Worker 里有一个轻量口令 qingguo-ielts-state-v1，防止路人乱写。
