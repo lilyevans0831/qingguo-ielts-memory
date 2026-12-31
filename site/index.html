@@ -1076,23 +1076,47 @@ function exportEdits(){
 /* ---------- 音效（Web Audio 合成，无需外部文件） ---------- */
 const FX={
   ctx:null,
-  init(){if(!this.ctx){try{this.ctx=new (window.AudioContext||window.webkitAudioContext)();}catch(e){return;}}},
-  /* 移动端（尤其 iOS）AudioContext 会被挂起：切后台、锁屏、静音后再点都可能是 suspended。
-     必须在 resume 真正完成后再调度音符，否则音符会丢。返回 Promise 保证时序。 */
-  ensure(){
-    if(!this.ctx)this.init();
-    if(!this.ctx)return Promise.resolve(false);
-    if(this.ctx.state==="running")return Promise.resolve(true);
-    const c=this.ctx;
-    return (typeof c.resume==="function"?c.resume():Promise.resolve()).then(
-      ()=>true,()=>false
-    ).then(ok=>{
-      // iOS 偶发 resume() resolve 了但状态仍 suspended，再补一次
-      if(c.state!=="running"&&typeof c.resume==="function"){
-        try{return Promise.resolve(c.resume()).then(()=>c.state==="running",()=>false);}catch(e){return false;}
-      }
-      return ok&&c.state==="running";
-    });
+  _token:0,
+  init(){
+    if(this.ctx)return this.ctx;
+    try{
+      const AC=window.AudioContext||window.webkitAudioContext;
+      if(!AC)return null;
+      this.ctx=new AC();
+    }catch(e){this.ctx=null;}
+    return this.ctx;
+  },
+  /* 移动端（尤其 iOS）AudioContext 切后台/锁屏后会被挂起，甚至进入非标准 interrupted 状态。
+     resume() 偶尔永远不 resolve，所以加超时并按「是否 running」返回布尔值：
+     拿不到 running 就宁可不发声，绝不把音符排队到恢复后一起爆响。 */
+  ensure(ms){
+    const c=this.init();
+    if(!c)return Promise.resolve(false);
+    if(document.hidden)return Promise.resolve(false);
+    if(c.state==="running")return Promise.resolve(true);
+    let p;
+    try{p=(typeof c.resume==="function")?Promise.resolve(c.resume()):Promise.resolve();}catch(e){return Promise.resolve(false);}
+    return Promise.race([
+      p.then(()=>c.state==="running",()=>false),
+      new Promise(r=>setTimeout(()=>r(false),ms||350))
+    ]).then(ok=>ok&&c.state==="running");
+  },
+  /* 切后台/离开页面：彻底关掉 AudioContext，丢弃所有已排队/未播完的音符。
+     回来后再新建一个，避免旧队列在下一次交互时集中炸响。 */
+  reset(){
+    const c=this.ctx;this.ctx=null;this._token++;
+    if(c){try{const pr=(typeof c.close==="function")?c.close():null;if(pr&&typeof pr.catch==="function")pr.catch(()=>{});}catch(e){}}
+  },
+  /* 必须在用户手势里调用：建好 context、resume，并真正发声一次（1 帧静音），
+     这是 iOS 解锁 Web Audio 的必要条件。 */
+  unlock(){
+    const c=this.init();
+    if(!c)return;
+    try{
+      if(c.state!=="running"&&typeof c.resume==="function"){const pr=c.resume();if(pr&&typeof pr.catch==="function")pr.catch(()=>{});}
+      const b=c.createBuffer(1,1,22050), s=c.createBufferSource();
+      s.buffer=b;s.connect(c.destination);s.start(0);
+    }catch(e){}
   },
   tone(f,t0,dur,type,vol){
     if(!this.ctx)return;
@@ -1129,7 +1153,7 @@ const FX={
     }
   },
   _emit(name,combo){
-    if(!this.ctx)return;
+    if(!this.ctx||this.ctx.state!=="running")return;
     const t=this.ctx.currentTime+0.01;
     if(name==="ok"||name==="no"||name==="reveal"){this.chime(name,t,combo||0);return;}
     if(name==="tick"){
@@ -1142,7 +1166,12 @@ const FX={
   },
   play(name,combo){
     if(!S.settings.sound)return;
-    this.ensure().then(()=>{this._emit(name,combo);});
+    if(document.hidden)return;
+    const token=this._token;
+    this.ensure().then(ok=>{
+      if(!ok||token!==this._token)return;   // 没恢复成功就这一次不响，绝不排队
+      this._emit(name,combo);
+    });
   },
   state(){
     if(!(window.AudioContext||window.webkitAudioContext))return "浏览器不支持 Web Audio";
@@ -1155,8 +1184,9 @@ const FX={
     this.init();
     if(!this.ctx)return "⚠ 浏览器不支持 Web Audio，请改用 Chrome / Safari 打开";
     const wasSuspended=this.ctx.state!=="running";
+    const token=this._token;
     this.ensure().then(ok=>{
-      if(!ok){toast("音频仍被挂起，请把手机侧边静音键拨到响铃，再点试听","no");return;}
+      if(!ok||token!==this._token){toast("音频仍被挂起，请确认手机未静音，再点一次试听","no");return;}
       const t=this.ctx.currentTime+0.05;
       this.chime("ok",t,1);            // 0.00s 记得
       this.chime("no",t+0.75,0);       // 0.75s 不记得
@@ -1208,7 +1238,7 @@ function updateWordBar(bi,revealed){
     words.map(w=>'<button class="wordchip" data-w="'+esc(w)+'">🔊 '+esc(w)+"</button>").join("");
 }
 const Speech={
-  audio:null,voices:[],timer:null,
+  audio:null,voices:[],timer:null,_utter:null,_seq:0,needWarm:false,
   initVoices(){
     if(!("speechSynthesis" in window))return;
     const load=()=>{try{this.voices=window.speechSynthesis.getVoices()||[];}catch(e){}};
@@ -1226,9 +1256,22 @@ const Speech={
     return v||null;
   },
   stop(){
+    this._seq=(this._seq||0)+1;
     try{if(this.audio){this.audio.pause();this.audio=null;}}catch(e){}
     try{if("speechSynthesis" in window)window.speechSynthesis.cancel();}catch(e){}
     if(this.timer){clearTimeout(this.timer);this.timer=null;}
+  },
+  /* 切后台回来后 iOS 的语音引擎可能卡死：重新用空串"预热"一次（在用户手势里调用最稳） */
+  warm(){
+    if(!("speechSynthesis" in window))return;
+    try{
+      const syn=window.speechSynthesis;
+      const w=new window.SpeechSynthesisUtterance(" ");
+      w.volume=0;w.rate=10;
+      this._utter=w;
+      syn.speak(w);
+      this.needWarm=false;
+    }catch(e){}
   },
   local(word){
     if(!("speechSynthesis" in window)||!window.SpeechSynthesisUtterance){
@@ -1236,14 +1279,24 @@ const Speech={
     }
     if(!this.voices.length)this.initVoices();
     try{
-      window.speechSynthesis.cancel();
-      // iOS 上语音引擎在切后台后会 paused，发声前先恢复
-      if(window.speechSynthesis.paused){try{window.speechSynthesis.resume();}catch(e){}}
-      const u=new window.SpeechSynthesisUtterance(word);
-      const v=this.pick();
-      if(v){u.voice=v;u.lang=v.lang;}else u.lang="en-US";
-      u.rate=0.86;u.pitch=1.06;u.volume=1;
-      window.speechSynthesis.speak(u);
+      const syn=window.speechSynthesis;
+      const busy=!!(syn.speaking||syn.pending||syn.paused);
+      try{syn.cancel();}catch(e){}
+      const seq=++this._seq;
+      const fire=()=>{
+        if(seq!==this._seq)return;
+        try{
+          if(syn.paused){try{syn.resume();}catch(e){}}
+          const u=new window.SpeechSynthesisUtterance(word);
+          const v=this.pick();
+          if(v){u.voice=v;u.lang=v.lang;}else u.lang="en-US";
+          u.rate=0.86;u.pitch=1.06;u.volume=1;
+          this._utter=u;   // 必须持有引用：iOS 上 utterance 被 GC 会直接不发声
+          syn.speak(u);
+        }catch(e){toast("系统语音不可用，可改用在线美音","no");}
+      };
+      // iOS 的 cancel() 是异步的：刚 cancel 完立刻 speak 常被丢弃，等一拍再发
+      if(busy)this.timer=setTimeout(fire,90);else fire();
     }catch(e){toast("系统语音不可用，可改用在线美音","no");}
   },
   speak(word){
@@ -1252,19 +1305,22 @@ const Speech={
     const src=S.settings.voiceSrc;
     const onlineOK=(src==="auto"||src==="online")&&navigator.onLine!==false;
     if(!onlineOK){this.local(word);return;}
+    const seq=this._seq;
     let settled=false;
     const fallback=()=>{
-      if(settled)return;settled=true;
+      if(settled||seq!==this._seq)return;settled=true;
+      if(document.hidden)return;               // 切到别的应用去了，别在后台偷偷换成系统语音
       if(src==="online"){toast("在线发音不可用，可在设置里改用系统语音","no");return;}
       this.local(word);
     };
     try{
       const a=new Audio("https://dict.youdao.com/dictvoice?audio="+encodeURIComponent(word)+"&type=2");
       this.audio=a;
+      try{a.preload="auto";a.playsInline=true;a.setAttribute("playsinline","");}catch(e){}
       a.addEventListener("error",fallback);
       const p=a.play();
       if(p&&typeof p.then==="function")p.then(()=>{settled=true;}).catch(fallback);
-      this.timer=setTimeout(()=>{if(!settled){try{a.pause();}catch(e){}fallback();}},1800);
+      this.timer=setTimeout(()=>{if(!settled&&seq===this._seq){try{a.pause();}catch(e){}fallback();}},1800);
     }catch(e){fallback();}
   }
 };
@@ -1736,24 +1792,17 @@ function bind(){
     readSettings();if(S.active&&cardBi!=null)updateWordBar(cardBi,S.revealed);
   }));
   ["setSkip","setSound","setCompact"].forEach(id=>$(id).addEventListener("change",()=>{readSettings();if(id==="setCompact")buildDoc();}));
-  $("soundBtn").addEventListener("click",()=>{S.settings.sound=!S.settings.sound;syncSettingsUI();save();if(S.settings.sound){FX.init();FX.play("tick");}});
-  // 移动端解锁：iOS 会在切后台/锁屏后重新挂起 AudioContext，不能只解锁一次。
-  // 每次用户交互都尝试恢复，页面回到前台也恢复。
+  $("soundBtn").addEventListener("click",()=>{S.settings.sound=!S.settings.sound;syncSettingsUI();save();if(S.settings.sound){FX.unlock();FX.play("tick");}});
+  // 移动端解锁：iOS 切后台/锁屏后会把 AudioContext 重新挂起，语音引擎也可能卡死，不能只解锁一次。
+  // 每次用户交互都真正解锁（resume + 播一帧静音）；切回前台后第一次触摸时重新预热语音。
   function unlockAudio(){
-    if(!S.settings.sound)return;
-    FX.init();
-    if(FX.ctx&&FX.ctx.state!=="running"){try{FX.ctx.resume();}catch(e){}}
+    if(S.settings.sound)FX.unlock();
+    if(Speech.needWarm)Speech.warm();
   }
-  ["pointerdown","touchstart","click"].forEach(ev=>document.addEventListener(ev,unlockAudio,true));
-  document.addEventListener("visibilitychange",()=>{if(!document.hidden)unlockAudio();});
-  // iOS Safari 语音合成必须先说一句空话来"预热"，否则异步回退时会被静默拦截
-  try{
-    if("speechSynthesis" in window){
-      const warm=new SpeechSynthesisUtterance(" ");
-      warm.volume=0;warm.rate=10;
-      window.speechSynthesis.speak(warm);
-    }
-  }catch(e){}
+  ["pointerdown","touchstart","click","keydown"].forEach(ev=>document.addEventListener(ev,unlockAudio,true));
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden&&S.settings.sound)FX.ensure(300);});
+  // 首次进入先尝试预热一次（无手势时部分浏览器会忽略，第一次触摸会补上）
+  try{if("speechSynthesis" in window)Speech.warm();}catch(e){}
   $("btnTestSound").addEventListener("click",()=>{
     const msg=FX.test();
     toast(msg,(msg.indexOf("⚠")===0||msg.indexOf("不支持")>=0)?"no":"ok");
@@ -1764,7 +1813,7 @@ function bind(){
     S.settings.voiceSrc=(S.settings.voiceSrc==="off")?"auto":"off";
     syncSettingsUI();save();
     if(S.settings.voiceSrc==="off"){Speech.stop();toast("单词发音已关闭","ok");}
-    else{FX.init();toast("🔤 美式女声发音已开启","ok");}
+    else{Speech.needWarm=true;Speech.warm();toast("🔤 美式女声发音已开启","ok");}
     if(S.active&&cardBi!=null)updateWordBar(cardBi,S.revealed);
   });
   $("wordBar").addEventListener("click",e=>{
@@ -1927,17 +1976,19 @@ if(hasSave&&S.savedQueue&&S.queue.length&&S.cursor<S.queue.length){
 }
 pullServer();
 function softPull(){try{if(!S.active&&document.visibilityState==="visible")pullServer();}catch(e){}}
+function suspendAudio(){try{FX.reset();Speech.stop();Speech.needWarm=true;}catch(e){}}
 document.addEventListener("visibilitychange",function(){try{
   if(document.visibilityState==="hidden"){
+    suspendAudio();                 // 先停掉所有声音，防止切回来时旧音符/旧语音排队炸响
     if(!CAN_SYNC)return;
     var b=cloudPayload();
     if(navigator.sendBeacon){navigator.sendBeacon(apiURL()+(IS_LOCAL?"":"?token="+encodeURIComponent(SYNC_TOKEN)),new Blob([b],{type:"application/json"}));}
     else{pushState();}
   }else{softPull();}
 }catch(e){}});
-window.addEventListener("pagehide",function(){try{pushState();}catch(e){}});
+window.addEventListener("pagehide",function(){try{pushState();}catch(e){}try{suspendAudio();}catch(e){}});
 window.addEventListener("focus",softPull);
-window.addEventListener("pageshow",softPull);
+window.addEventListener("pageshow",function(e){if(e&&e.persisted){try{FX.reset();Speech.needWarm=true;}catch(err){}}softPull();});
 setInterval(softPull,1500);
 })();
 </script>
