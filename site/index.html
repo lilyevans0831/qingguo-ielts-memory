@@ -692,8 +692,8 @@ const S = {
 let navSeq=0;   // 导航序号：撤销时作废尚未执行的「自动跳下一张」
 let __updatedAt=0;
 const CAN_SYNC=(function(){try{return /^https?:$/.test(location.protocol);}catch(e){return false;}})(); // file:// 离线打开时不做服务端同步
-/* 云同步：本地 127.0.0.1 用同源后端；线上 workers.dev 指向独立的云同步 Worker */
-const SYNC_WORKER="https://qingguo-sync.lilyevans020831.workers.dev";
+/* 云同步：本地 127.0.0.1 与线上均走同源 /api/state（线上由 Cloudflare Route 指向 qingguo-sync） */
+const SYNC_WORKER="";
 const SYNC_TOKEN="qingguo-ielts-state-v1";
 const IS_LOCAL=(function(){try{return /^(127\.0\.0\.1|localhost)$/.test(location.hostname);}catch(e){return true;}})();
 function apiURL(){return IS_LOCAL?"/api/state":SYNC_WORKER+"/api/state";}

@@ -21,7 +21,7 @@
 
   let cloud = {}, cErr = "";
   try {
-    const r = await fetch("https://qingguo-sync.lilyevans020831.workers.dev/api/state?token=qingguo-ielts-state-v1&diag=" + Date.now(), { cache: "no-store" });
+    const r = await fetch("https://memory.moliuyan.online/api/state?token=qingguo-ielts-state-v1&diag=" + Date.now(), { cache: "no-store" });
     cloud = await r.json();
   } catch (e) { cErr = String(e); }
   const cs = cloud.status || {};

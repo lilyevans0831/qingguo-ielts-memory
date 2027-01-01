@@ -24,11 +24,11 @@ wrangler.toml 关键配置：
 
 【验证】
   浏览器打开：
-    https://qingguo-sync.lilyevans020831.workers.dev/api/state?token=qingguo-ielts-state-v1
+    https://memory.moliuyan.online/api/state?token=qingguo-ielts-state-v1
   应看到一大段 JSON，里面有 "status" 和 140+ 条记录。
 
 【使用】
-  打开游戏网址：https://qingguo-ielts-memory.lilyevans020831.workers.dev/
+  打开游戏网址：https://memory.moliuyan.online/
   游戏会自动连接云 Worker。桌面答几题，手机打开同一网址，
   进度会自动同步（按时间戳合并，本机新操作不会被云端旧数据冲掉）。
 

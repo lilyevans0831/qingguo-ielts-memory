@@ -11,7 +11,7 @@
  * 注意：这会以云端（手机）为准覆盖当前浏览器的旧进度。
  */
 (async function () {
-  const API = "https://qingguo-sync.lilyevans020831.workers.dev/api/state?token=qingguo-ielts-state-v1";
+  const API = "https://memory.moliuyan.online/api/state?token=qingguo-ielts-state-v1";
   const KEY = "memory_check_v1";
   const FLAG = "qingguo_restored_v2";
 
