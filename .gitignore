@@ -13,3 +13,7 @@ localstorage_backup_*.json
 .DS_Store
 __pycache__/
 *.pyc
+
+# 云同步 Worker 部署配置仅本地使用，避免游戏仓库 Workers Builds 误部署 API 代码
+/wrangler.toml
+.wrangler/
