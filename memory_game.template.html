@@ -2244,6 +2244,7 @@ setInterval(softPull,1500);
     var b=e.target&&e.target.closest?e.target.closest("[data-lib]"):null;
     if(!b)return;
     e.preventDefault();
+    say(b.getAttribute("data-lib"));
     showSharedVocab(b.getAttribute("data-lib"),b.getAttribute("data-ctx")||ctxText());
   },true);
   body.addEventListener("click",function(e){
