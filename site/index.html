@@ -320,6 +320,63 @@ body.show-removed .doc-item.is-familiar{display:block;background:#fffdf4}
 .ansrc .zhtitle{color:var(--muted)}
 .ansrc .ansline{font-size:14px;line-height:1.8}
 @media (max-width:640px){.scoreboard{grid-template-columns:repeat(2,1fr)}.famrow .famctx{display:none}}
+
+/* ---------- 共享词库查词浮层 ---------- */
+.wchipwrap{display:inline-flex;align-items:center;gap:6px}
+.wlook{width:32px;height:32px;padding:0;display:inline-flex;align-items:center;justify-content:center;
+  border-radius:999px;border:1px solid #d8e4f8;background:#fff;font-size:14px;line-height:1;transition:.18s}
+.wlook:hover{background:var(--blue-soft);border-color:#b9cdf0;transform:translateY(-2px)}
+.wlook:active{transform:none}
+.lp-mask{position:fixed;inset:0;z-index:99;background:rgba(20,32,56,.34);display:none}
+.libpop{position:fixed;z-index:100;right:18px;bottom:18px;width:min(460px,calc(100vw - 24px));
+  max-height:min(80vh,760px);display:none;flex-direction:column;background:#fff;border:1px solid var(--line);
+  border-radius:16px;box-shadow:0 18px 50px rgba(30,44,76,.22);font-size:13.5px;line-height:1.7;color:var(--ink)}
+.libpop.on{display:flex}
+.libpop .lp-head{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line);
+  background:#f7f9fd;border-radius:16px 16px 0 0;flex:0 0 auto}
+.libpop .lp-title{font-weight:800;font-size:14px;color:#17335c;white-space:nowrap}
+.libpop input#lpInput{flex:1;min-width:0;border:1px solid #d7e0ee;border-radius:10px;padding:7px 11px;
+  font-size:13.5px;background:#fff;color:var(--ink);outline:none}
+.libpop input#lpInput:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(63,111,191,.12)}
+.libpop .lp-btn{border:1px solid #d7e0ee;background:#fff;border-radius:10px;padding:7px 11px;font-size:13px;
+  font-weight:700;color:var(--blue);white-space:nowrap;transition:.18s}
+.libpop .lp-btn:hover{background:var(--blue);color:#fff;border-color:var(--blue)}
+.libpop .lp-close{border:0;background:transparent;color:var(--muted);font-size:18px;line-height:1;padding:2px 4px}
+.libpop .lp-close:hover{color:var(--ink)}
+.libpop .lp-body{padding:14px 16px 16px;overflow:auto;-webkit-overflow-scrolling:touch;flex:1 1 auto;min-height:0}
+.lp-word{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:20px;font-weight:800;color:#17335c;margin-bottom:6px;overflow-wrap:anywhere}
+.lp-say{border:1px solid #d8e4f8;background:#f2f6fe;color:var(--blue);border-radius:999px;padding:2px 10px;
+  font-size:12px;font-weight:700}
+.lp-say:hover{background:var(--blue);color:#fff;border-color:var(--blue)}
+.lp-tags{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px;color:#5d6c85;font-size:12.5px}
+.lp-tag{background:#eef4ff;color:#2c5aa8;border-radius:999px;padding:2px 9px;font-weight:700;font-size:11.5px}
+.lp-basic{background:#f5f9ff;border:1px solid #dce8fa;border-radius:10px;padding:10px 12px;margin:8px 0;
+  font-size:14px;line-height:1.75;overflow-wrap:anywhere}
+.lp-basic b{color:var(--blue)}
+.lp-sum{font-size:14px;line-height:1.85;color:#22344f;margin:8px 0;overflow-wrap:anywhere}
+.lp-sum p{margin:0 0 8px}
+.lp-sum ul,.lp-sum ol{margin:6px 0 8px;padding-left:22px}
+.lp-sum img{max-width:100%;height:auto}
+.lp-prov{margin-top:10px;padding-top:9px;border-top:1px dashed var(--line);font-size:12px;color:#6b7c93;overflow-wrap:anywhere}
+.lp-prov .sitechip{display:inline-block;background:#f1f5fb;border-radius:999px;padding:1px 8px;margin:2px 4px 2px 0;
+  color:#3f5a86;text-decoration:none}
+.lp-prov .ctxline{margin-top:4px;color:#75839a}
+.lp-src{margin-top:9px;font-size:11.5px;color:#96a2b4}
+.lp-src a{color:var(--blue)}
+.lp-msg{color:#75839a;font-size:13px;padding:6px 0}
+.lp-msg.err{color:var(--red)}
+.lp-loading{display:flex;align-items:center;gap:8px;color:#6b7c93;font-size:13px;padding:4px 0}
+.lp-spin{width:14px;height:14px;border:2px solid #d7e0ee;border-top-color:var(--blue);border-radius:50%;
+  animation:lpspin .8s linear infinite;flex:0 0 auto}
+@keyframes lpspin{to{transform:rotate(360deg)}}
+@media (max-width:640px){
+  .lp-mask.on{display:block}
+  .libpop{left:0;right:0;bottom:0;width:100%;max-height:82vh;border-radius:18px 18px 0 0;border-bottom:none}
+  .libpop .lp-head{border-radius:18px 18px 0 0}
+  .libpop .lp-title{display:none}
+  .libpop input#lpInput{font-size:16px}
+  .libpop .lp-close{font-size:20px;padding:4px 6px}
+}
 </style>
 </head>
 <body>
@@ -338,6 +395,7 @@ body.show-removed .doc-item.is-familiar{display:block;background:#fffdf4}
   <button class="tbtn on" id="soundBtn" title="开关音效">🔊 音效</button>
   <button class="tbtn" id="btnTestSound" title="依次试听：记得 / 不记得 / 揭晓 三种音效，并检查浏览器音频状态">🔈 试听</button>
   <button class="tbtn on" id="voiceBtn" title="单词美式女声发音开关">🔤 发音</button>
+  <button class="tbtn" id="libBtn" title="查共享词库：音标、简明释义和有道 AI 总结（本机词库 / 云端词库）">📖 查词</button>
   <button class="tbtn docgrab" id="docToggle">📄 原文</button>
   <button class="tbtn" id="syncBtn" title="点击＝双向同步：先把本机进度上传，再拉取云端最新进度（不会丢刚做的操作）。Shift+点击＝强制用云端覆盖本机">☁ 同步</button>
   <button class="tbtn" id="homeBtn">🏠 首页</button>
@@ -1221,7 +1279,6 @@ function coloredText(g){
 }
 function updateWordBar(bi,revealed){
   const bar=$("wordBar");
-  if(S.settings.voiceSrc==="off"){bar.innerHTML="";return;}
   const b=BLOCKS[bi],q=b.q||{type:"blank",pg:null};
   let words=[];
   if(revealed) words=extractWords(groupColored(bi));
@@ -1234,8 +1291,12 @@ function updateWordBar(bi,revealed){
   else if(q.type==="meaning"||q.type==="recall"||q.type==="custom")
     words=extractWords(visibleSegs(q.type==="recall"?b.g:(q.pg||b.g)));
   if(!words.length){bar.innerHTML="";return;}
-  bar.innerHTML='<span class="wlabel">🔤 点单词听美式女音</span>'+
-    words.map(w=>'<button class="wordchip" data-w="'+esc(w)+'">🔊 '+esc(w)+"</button>").join("");
+  const voiceOn=S.settings.voiceSrc!=="off";
+  bar.innerHTML='<span class="wlabel">'+(voiceOn?"🔤 点单词听美式女音":"🔤 点单词查词")+' · 📖 查词库</span>'+
+    words.map(w=>'<span class="wchipwrap">'+
+      '<button class="wordchip" data-w="'+esc(w)+'">'+(voiceOn?"🔊 ":"")+esc(w)+"</button>"+
+      '<button class="wlook" data-lib="'+esc(w)+'" title="查共享词库释义">📖</button>'+
+      "</span>").join("");
 }
 const Speech={
   audio:null,voices:[],timer:null,_utter:null,_seq:0,needWarm:false,
@@ -1817,11 +1878,15 @@ function bind(){
     if(S.active&&cardBi!=null)updateWordBar(cardBi,S.revealed);
   });
   $("wordBar").addEventListener("click",e=>{
-    if(S.settings.voiceSrc==="off")return;
     const btn=e.target&&e.target.closest?e.target.closest(".wordchip"):null;
     if(!btn||!btn.getAttribute)return;
     const w=btn.getAttribute("data-w");
     if(!w)return;
+    if(S.settings.voiceSrc==="off"){
+      // 发音关闭时，点单词改为直接查共享词库
+      if(typeof window.showSharedVocab==="function")window.showSharedVocab(w);
+      return;
+    }
     Speech.speak(w);
     if(lastChip)lastChip.classList.remove("playing");
     lastChip=btn;btn.classList.add("playing");
@@ -1957,6 +2022,8 @@ function bind(){
       return;
     }
     if(e.target.matches("input,select,textarea"))return;
+    const lpBox=document.getElementById("libpop");
+    if(lpBox&&lpBox.classList.contains("on"))return;   // 查词浮层打开时不触发游戏快捷键
     const inGame=S.active||!$("viewDone").classList.contains("hide");
     if((e.code==="Backspace"||e.code==="KeyZ")&&inGame){
       if(S.undo.length){e.preventDefault();undo();}
@@ -1990,6 +2057,182 @@ window.addEventListener("pagehide",function(){try{pushState();}catch(e){}try{sus
 window.addEventListener("focus",softPull);
 window.addEventListener("pageshow",function(e){if(e&&e.persisted){try{FX.reset();Speech.needWarm=true;}catch(err){}}softPull();});
 setInterval(softPull,1500);
+})();
+</script>
+
+<!-- 共享词库查词浮层（本机 127.0.0.1:18765 / 云端 tools.moliuyan.online，同一份词库） -->
+<div class="lp-mask" id="lpMask"></div>
+<div class="libpop" id="libpop" data-shared-vocab="1" role="dialog" aria-label="共享词库查词">
+  <div class="lp-head">
+    <span class="lp-title">📖 查词</span>
+    <input id="lpInput" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="输入单词 / 短语，查共享词库释义">
+    <button class="lp-btn" id="lpGo" type="button">查询</button>
+    <button class="lp-close" id="lpClose" type="button" title="关闭">✕</button>
+  </div>
+  <div class="lp-body" id="lpBody"><div class="lp-msg">输入英文单词或短语，查共享词库的音标、释义与有道 AI 讲解；也可以点卡片单词旁的 📖 直接查。</div></div>
+</div>
+<script>
+(function(){
+  var FROM="memory";
+  var CLOUD="https://tools.moliuyan.online/api/vocab";
+  var LOCAL="http://127.0.0.1:18765/api/vocab";
+  var host=location.hostname||"";
+  var isLocal=(location.protocol==="file:"||host==="127.0.0.1"||host==="localhost"||host==="0.0.0.0");
+  var ENDPOINTS=isLocal?[LOCAL,CLOUD]:[CLOUD,LOCAL];
+  var pop=document.getElementById("libpop");
+  var mask=document.getElementById("lpMask");
+  var body=document.getElementById("lpBody");
+  var input=document.getElementById("lpInput");
+  var cache={};
+  var lastReq=0;
+  if(!pop||!body||!input)return;
+  function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
+  function ctxText(){
+    var el=document.getElementById("cardBody");
+    var t=el?String(el.innerText||el.textContent||""):"";
+    return t.replace(/\s+/g," ").trim().slice(0,240);
+  }
+  function fetchJSON(url){
+    return new Promise(function(resolve,reject){
+      var ctl=(typeof AbortController!=="undefined")?new AbortController():null;
+      var timer=setTimeout(function(){try{if(ctl)ctl.abort();}catch(e){}reject(new Error("timeout"));},12000);
+      fetch(url,{cache:"no-store",signal:ctl?ctl.signal:undefined}).then(function(r){
+        clearTimeout(timer);
+        if(!r.ok)throw new Error("http "+r.status);
+        return r.json();
+      }).then(resolve).catch(function(err){clearTimeout(timer);reject(err);});
+    });
+  }
+  function query(word,ctx){
+    var k=String(word||"").trim();
+    if(!k)return Promise.resolve(null);
+    var ck=k.toLowerCase();
+    if(cache[ck])return Promise.resolve(cache[ck]);
+    var qs="q="+encodeURIComponent(k)+"&from="+encodeURIComponent(FROM)+"&url="+encodeURIComponent(location.href);
+    if(ctx)qs+="&ctx="+encodeURIComponent(String(ctx).slice(0,300));
+    var i=0;
+    function step(){
+      if(i>=ENDPOINTS.length)return Promise.reject(new Error("all endpoints failed"));
+      var base=ENDPOINTS[i++];
+      return fetchJSON(base+"?"+qs).then(function(d){
+        if(d&&d.ok){cache[ck]=d;return d;}
+        throw new Error("bad response");
+      }).catch(function(){return step();});
+    }
+    return step();
+  }
+  function provHTML(d){
+    var orgs=Array.isArray(d.origins)?d.origins:[],ctxs=Array.isArray(d.contexts)?d.contexts:[];
+    if(!orgs.length&&!ctxs.length)return "";
+    var h='<div class="lp-prov">';
+    if(orgs.length){
+      h+='<div>出处：'+orgs.slice(0,6).map(function(o){
+        var nm=esc(o.name||o.site||"网站");
+        var ct=Number(o.count)>1?" ×"+Number(o.count):"";
+        return o.url?'<a class="sitechip" href="'+esc(o.url)+'" target="_blank" rel="noopener">'+nm+ct+'</a>'
+                    :'<span class="sitechip">'+nm+ct+'</span>';
+      }).join("")+'</div>';
+    }
+    if(ctxs.length){
+      h+='<div class="ctxline">例句：'+esc(String(ctxs[0].text||"").slice(0,180))+
+         (ctxs[0].name?' <span>— '+esc(ctxs[0].name)+'</span>':'')+'</div>';
+    }
+    return h+'</div>';
+  }
+  function libHTML(d){
+    var w=d.word||"";
+    var h='<div class="lp-word"><span>'+esc(w)+'</span>'+
+      '<button class="lp-say" type="button" data-say="'+esc(w)+'">🔊 发音</button></div>';
+    h+='<div class="lp-tags"><span class="lp-tag">📖 共享词库 · 有道</span>';
+    if(d.uk)h+='<span>英 '+esc(d.uk)+'</span>';
+    if(d.us)h+='<span>美 '+esc(d.us)+'</span>';
+    h+='</div>';
+    if(d.summary_html)h+='<div class="lp-sum">'+d.summary_html+'</div>';
+    else if(d.summary_text)h+='<div class="lp-sum">'+esc(d.summary_text).replace(/\n/g,"<br>")+'</div>';
+    if(d.basic)h+='<div class="lp-basic"><b>简明释义：</b>'+esc(d.basic)+'</div>';
+    if(!d.summary_html&&!d.summary_text&&!d.basic)h+='<div class="lp-msg">该词暂无释义内容，可稍后重试。</div>';
+    h+=provHTML(d);
+    h+='<div class="lp-src">释义 / 讲解来自网易有道，由共享词库提供 · <a href="https://tools.moliuyan.online/vocab" target="_blank" rel="noopener">打开完整词库 ↗</a></div>';
+    return h;
+  }
+  function say(w){
+    if(!w)return;
+    try{
+      var a=new Audio("https://dict.youdao.com/dictvoice?audio="+encodeURIComponent(w)+"&type=2");
+      a.preload="auto";
+      var fallback=function(){
+        try{
+          if(!("speechSynthesis" in window))return;
+          window.speechSynthesis.cancel();
+          var u=new SpeechSynthesisUtterance(w);
+          u.lang="en-US";u.rate=.86;
+          window.speechSynthesis.speak(u);
+        }catch(e){}
+      };
+      a.addEventListener("error",fallback);
+      var p=a.play();
+      if(p&&typeof p.then==="function")p.catch(fallback);
+    }catch(e){}
+  }
+  function openPop(){
+    pop.classList.add("on");
+    mask.classList.add("on");
+  }
+  function closePop(){
+    pop.classList.remove("on");
+    mask.classList.remove("on");
+  }
+  function showSharedVocab(word,ctx){
+    var k=String(word||"").trim();
+    if(!k){openPop();try{input.focus();}catch(e){}return;}
+    openPop();
+    input.value=k;
+    body.innerHTML='<div class="lp-loading"><span class="lp-spin"></span>正在查共享词库「'+esc(k)+'」…</div>';
+    var seq=++lastReq;
+    query(k,ctx||ctxText()).then(function(d){
+      if(seq!==lastReq)return;
+      body.innerHTML=libHTML(d);
+    }).catch(function(){
+      if(seq!==lastReq)return;
+      body.innerHTML='<div class="lp-msg err">⚠ 共享词库暂时连不上，请稍后重试。本机使用时也可以双击「启动本机词库.command」启动 18765 词库服务。</div>';
+    });
+  }
+  function run(){
+    var k=String(input.value||"").trim();
+    if(!k){body.innerHTML='<div class="lp-msg">请输入英文单词或短语。</div>';try{input.focus();}catch(e){}return;}
+    showSharedVocab(k,ctxText());
+  }
+  window.showSharedVocab=showSharedVocab;
+  document.getElementById("lpGo").addEventListener("click",run);
+  input.addEventListener("keydown",function(e){
+    if(e.key==="Enter"){e.preventDefault();run();}
+  });
+  document.getElementById("lpClose").addEventListener("click",closePop);
+  mask.addEventListener("click",closePop);
+  document.addEventListener("keydown",function(e){
+    if(e.key==="Escape"&&pop.classList.contains("on"))closePop();
+  });
+  var libBtn=document.getElementById("libBtn");
+  if(libBtn)libBtn.addEventListener("click",function(e){
+    e.preventDefault();
+    if(!input.value.trim()){
+      var chip=document.querySelector("#wordBar .wordchip");
+      var w=chip?chip.getAttribute("data-w"):"";
+      if(w)input.value=w;
+    }
+    openPop();
+    try{input.focus();input.select();}catch(err){}
+  });
+  document.addEventListener("click",function(e){
+    var b=e.target&&e.target.closest?e.target.closest("[data-lib]"):null;
+    if(!b)return;
+    e.preventDefault();
+    showSharedVocab(b.getAttribute("data-lib"),b.getAttribute("data-ctx")||ctxText());
+  },true);
+  body.addEventListener("click",function(e){
+    var s=e.target&&e.target.closest?e.target.closest("[data-say]"):null;
+    if(s){e.preventDefault();say(s.getAttribute("data-say"));}
+  });
 })();
 </script>
 </body>
