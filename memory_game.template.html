@@ -2154,8 +2154,7 @@ setInterval(softPull,1500);
   function libHTML(d){
     var w=d.word||"";
     var h='<div class="lp-word"><span>'+esc(w)+'</span>'+
-      '<button class="lp-say" type="button" data-say="'+esc(w)+'">🔊 发音</button>'+
-      '<button class="mly-book-btn" type="button" data-mly-book="'+esc(w)+'">＋ 加入生词本</button></div>';
+      '<button class="lp-say" type="button" data-say="'+esc(w)+'">🔊 发音</button></div>';
     h+='<div class="lp-tags"><span class="lp-tag">📖 共享词库 · 有道</span>';
     if(d.uk)h+='<span>英 '+esc(d.uk)+'</span>';
     if(d.us)h+='<span>美 '+esc(d.us)+'</span>';
