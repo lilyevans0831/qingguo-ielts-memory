@@ -434,11 +434,11 @@ body.show-removed .doc-item.is-familiar{display:block;background:#fffdf4}
           </select></div>
         <div class="field"><label>出题顺序</label>
           <select id="setOrder"><option value="random">随机打乱</option><option value="seq">按原文顺序</option></select></div>
-        <div class="field" style="grid-column:1/-1"><label>🔤 单词发音 · 美式女声</label>
+        <div class="field" style="grid-column:1/-1"><label>🔤 单词发音 · 真人美音（左下角可切换女声 / 男声）</label>
           <select id="setVoiceSrc">
-            <option value="auto">自动：在线真人美音优先，离线自动用系统美式女声</option>
-            <option value="online">仅在线真人美音（需联网）</option>
-            <option value="local">仅系统美式女声（离线可用，如 Samantha / Zira）</option>
+            <option value="auto">自动：真人美音优先，失败回退系统语音</option>
+            <option value="online">仅真人美音（需联网）</option>
+            <option value="local">仅系统语音（离线可用，如 Samantha / Zira）</option>
             <option value="off">关闭发音</option>
           </select></div>
         <div class="field" style="grid-column:1/-1">
@@ -1319,6 +1319,7 @@ const Speech={
   stop(){
     this._seq=(this._seq||0)+1;
     try{if(this.audio){this.audio.pause();this.audio=null;}}catch(e){}
+    try{if(window.MLYTTS&&window.MLYTTS.stop)window.MLYTTS.stop();}catch(e){}
     try{if("speechSynthesis" in window)window.speechSynthesis.cancel();}catch(e){}
     if(this.timer){clearTimeout(this.timer);this.timer=null;}
   },
@@ -1353,7 +1354,7 @@ const Speech={
           if(v){u.voice=v;u.lang=v.lang;}else u.lang="en-US";
           u.rate=0.86;u.pitch=1.06;u.volume=1;
           this._utter=u;   // 必须持有引用：iOS 上 utterance 被 GC 会直接不发声
-          syn.speak(u);
+          if(!(window.MLYTTS&&window.MLYTTS.nativeSpeak&&window.MLYTTS.nativeSpeak(u)))syn.speak(u);
         }catch(e){toast("系统语音不可用，可改用在线美音","no");}
       };
       // iOS 的 cancel() 是异步的：刚 cancel 完立刻 speak 常被丢弃，等一拍再发
@@ -1371,18 +1372,27 @@ const Speech={
     const fallback=()=>{
       if(settled||seq!==this._seq)return;settled=true;
       if(document.hidden)return;               // 切到别的应用去了，别在后台偷偷换成系统语音
-      if(src==="online"){toast("在线发音不可用，可在设置里改用系统语音","no");return;}
+      if(src==="online"){toast("在线真人发音不可用，可在设置里改用系统语音","no");return;}
       this.local(word);
     };
-    try{
-      const a=new Audio("https://dict.youdao.com/dictvoice?audio="+encodeURIComponent(word)+"&type=2");
-      this.audio=a;
-      try{a.preload="auto";a.playsInline=true;a.setAttribute("playsinline","");}catch(e){}
-      a.addEventListener("error",fallback);
-      const p=a.play();
-      if(p&&typeof p.then==="function")p.then(()=>{settled=true;}).catch(fallback);
-      this.timer=setTimeout(()=>{if(!settled&&seq===this._seq){try{a.pause();}catch(e){}fallback();}},1800);
-    }catch(e){fallback();}
+    // 首选：共享真人美音（女声 / 男声，左下角切换；失败回退有道真人音频，再回退系统语音）
+    const playYoudao=()=>{
+      if(settled||seq!==this._seq)return;
+      try{
+        const a=new Audio("https://dict.youdao.com/dictvoice?audio="+encodeURIComponent(word)+"&type=2");
+        this.audio=a;
+        try{a.preload="auto";a.playsInline=true;a.setAttribute("playsinline","");}catch(e){}
+        a.addEventListener("error",fallback);
+        const p=a.play();
+        if(p&&typeof p.then==="function")p.then(()=>{settled=true;}).catch(fallback);
+        this.timer=setTimeout(()=>{if(!settled&&seq===this._seq){try{a.pause();}catch(e){}fallback();}},1800);
+      }catch(e){fallback();}
+    };
+    if(window.MLYTTS&&window.MLYTTS.speak){
+      const ok=window.MLYTTS.speak(word,{rate:0.95,onerror:()=>{settled=false;playYoudao();}});
+      if(ok)return;
+    }
+    playYoudao();
   }
 };
 
@@ -2060,6 +2070,8 @@ setInterval(softPull,1500);
 })();
 </script>
 
+<!-- 全站共享真人美音朗读（女声 / 男声，工具站 TTS） -->
+<script src="https://tools.moliuyan.online/tts.js"></script>
 <!-- 共享词库查词浮层（本机 127.0.0.1:18765 / 云端 tools.moliuyan.online，同一份词库） -->
 <div class="lp-mask" id="lpMask"></div>
 <div class="libpop" id="libpop" data-shared-vocab="1" role="dialog" aria-label="共享词库查词">
@@ -2156,6 +2168,11 @@ setInterval(softPull,1500);
     return h;
   }
   function say(w){
+    if(!w)return;
+    if(window.MLYTTS&&window.MLYTTS.speak){ if(window.MLYTTS.speak(w,{rate:0.95,onerror:function(){sayLegacy(w);}}))return; }
+    sayLegacy(w);
+  }
+  function sayLegacy(w){
     if(!w)return;
     try{
       var a=new Audio("https://dict.youdao.com/dictvoice?audio="+encodeURIComponent(w)+"&type=2");
